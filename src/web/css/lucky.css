@@ -1,0 +1,123 @@
+/* Lucky Seven — match the main guide, with red/amber reserved for the draw. */
+.pg-lucky { --scarlet:#ff8993; --dim:#a5b6d1; --faint:#8fa4c8; container-type:inline-size; }
+#nav [data-match="lucky"] svg {color:#ff7c87}
+.pg-lucky .page-hd {align-items:center;margin:0 0 13px}
+.pg-lucky .page-hd>div:first-child,.lk-row,.lk-section,.lk-rank,.lk-item,.lk-card h3,.lk-card summary {display:flex;align-items:center;gap:10px}
+.pg-lucky .page-hd p {margin:0;color:var(--dim);font-size:13px}
+.lk-modes {border:1px solid var(--line2);padding:3px;border-radius:11px;background:#090f20;display:flex}
+.lk-modes button {border:0;border-radius:8px;background:none;padding:6px 15px;font-size:13px;color:var(--dim)}
+.lk-modes button:hover {color:white}
+.lk-modes [aria-pressed=true] {color:white;background:#8e3048;box-shadow:inset 0 0 0 1px #ff839958}
+.lk-row {flex-wrap:wrap}
+.lk-hero {display:grid;grid-template-columns:minmax(308px,1.05fr) 1.35fr minmax(205px,.76fr);gap:20px;align-items:center;padding:16px 20px;border-radius:16px;position:relative;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse 220px 190px at 42px 65%,#ad324e8c,transparent),linear-gradient(110deg,#321b30,#211c34 38%,#101d38 87%);border:1px solid #c791ac45}
+.lk-hero::before {content:"";position:absolute;inset:0 auto 0 0;width:146px;background:url('../img/chara/诺亚.png') -116px 1px / 350px auto no-repeat;mask-image:linear-gradient(90deg,black 59%,transparent);z-index:-1}
+.lk-hero::after {content:"";position:absolute;left:50px;top:-22px;height:198px;width:45px;transform:skew(-33deg);background:#ff6c8020;border-left:1px solid #f05b7680;border-right:3px solid #ff8a7133;z-index:-2}
+.lk-noah {padding-left:109px;max-width:350px}
+.lk-noah strong {font-size:18px}
+.lk-noah .lk-row a,.lk-count,.lk-section>.lk-row,.lk-hunt a:last-child,.lk-friend .lk-row>*:last-child {margin-left:auto}
+.lk-noah a,.lk-sub,.lk-card small,.lk-support .lk-row,.lk-hero-pick,.lk-info {font-size:12px;line-height:1.6}
+.lk-noah .inp,.lk-rank .inp {background:#0e1629d9;border-color:#8096c352;padding:5px 6px}
+.lk-noah #lk-job {width:100%;display:block;font-size:14px;margin:6px 0 8px;cursor:pointer}
+.pg-lucky .inp:hover {border-color:#70c6ff}
+.lk-rank {font-size:12px;justify-content:space-between;gap:4px;flex-wrap:wrap;color:var(--dim)}
+.lk-rank .inp {padding:2px 3px;border-radius:6px;color:var(--tx)}
+.lk-rank .btn {padding:3px 7px}
+.lk-opener b {font-size:16px}
+.lk-opener .lk-row {gap:7px}
+.lk-opener .lk-row>span:last-child {font-size:12px;border:1px solid #fa73844a;background:#ee546417;padding:2px 7px;border-radius:6px;color:#ffacb5}
+.lk-opener p {line-height:1.65;margin:7px 0 5px;color:#fff1e7}
+.lk-sub,.lk-card small,.lk-info {color:var(--dim);font-weight:400}
+.lk-gauge {border-left:1px solid var(--line2);padding-left:20px;font-size:13px}
+.lk-gauge .lk-row {justify-content:space-between}
+.lk-gauge strong {font:600 28px/1.15 var(--num);color:var(--agnus)}
+.lk-meter {height:5px;border-radius:5px;background:#7186b52e;overflow:hidden;margin:6px 0 10px}
+.lk-meter i {display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ea486b,#ffc468)}
+.lk-gauge .lk-sub {margin-top:3px}
+.lk-gauge .lk-sub a {color:var(--agnus)}
+.lk-gear,.lk-five,.lk-moves {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.lk-gear {margin:12px 0}
+.lk-card {background:linear-gradient(138deg,#15223fdb,#101932de);border:1px solid var(--line);border-radius:13px;padding:13px 15px}
+.lk-card h3 {font-size:15px;justify-content:space-between;margin:0 0 4px}
+.lk-item {min-height:48px;border-bottom:1px solid #8ca6d415;display:grid;grid-template-columns:minmax(109px,.85fr) 1.12fr;gap:5px}
+.lk-item .chip {justify-self:start;font-size:13px}
+.lk-item>div {display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.4;color:var(--dim)}
+.lk-item b {font-weight:500;color:var(--tx)}
+.lk-item [data-tip] {cursor:help}
+.lk-item a[data-tip] {cursor:pointer}
+.lk-card .chip.acc .acc-ic {width:19px;height:19px;margin:0 2px}
+.lk-card .acc-ic::before {inset:5px;border-width:1px}
+.lk-card .acc-ic::after {width:5px;height:5px;top:3px;margin-left:-2.5px}
+.lk-done {color:var(--heal)}
+.lk-card>.lk-sub {margin-top:8px}
+.lk-link {color:var(--keves);padding:0 3px;border:0;background:transparent}
+.lk-link:hover {text-decoration:underline}
+details.lk-card {padding:0 15px;margin:7px 0}
+.lk-card summary {cursor:pointer;padding:11px 0;font-size:13px;color:var(--tx2);list-style:none;gap:12px;line-height:1.6}
+.lk-card summary::after {content:"";width:7px;height:7px;flex:none;transform:rotate(45deg);margin:-4px 4px 0 auto;border:solid var(--faint);border-width:0 1.5px 1.5px 0}
+.lk-card[open] summary::after {transform:rotate(-135deg);margin-top:4px}
+.lk-card summary b,.lk-support .lk-row>b {color:var(--tx);min-width:48px;font-size:14px}
+.lk-card summary:hover,.lk-info summary:hover {color:var(--keves)}
+.lk-arts-list,.lk-fin,.lk-support[open]>.lk-sub {padding:0 0 12px;font-size:13px;line-height:1.7}
+.lk-arts-list .lk-row,.lk-support .lk-row {margin-bottom:8px}
+.lk-moves {font-size:12px;color:var(--tx2);margin:2px 0 12px}
+.lk-moves>div {display:flex;gap:9px;align-items:center}
+.lk-moves .chip {flex:none}
+.lk-fin .chip {margin-right:6px}
+.lk-tour {border-color:#c88d6447;background:linear-gradient(105deg,#30222e,#171b30)}
+.lk-tour summary b {color:#ffd39c}
+.lk-section {margin:18px 0 10px;flex-wrap:wrap;font-size:13px;color:var(--tx2)}
+.lk-section h2 {font-size:19px;margin:0;color:var(--tx)}
+.lk-five {grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.lk-friend {padding:12px;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--tint) 65%,transparent)}
+.lk-friend .lk-row {gap:6px;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.lk-friend strong {font-size:15px;color:var(--tx)}
+.lk-friend small {color:var(--tint)}
+.lk-friend .chip {font-size:13px}
+.lk-friend .lk-meter {height:3px;margin:8px 0}
+.lk-friend .lk-meter i {background:var(--tint)}
+.lk-section {scroll-margin-top:118px}
+.lk-hero-pick {grid-column:1/-1;padding:2px 12px 3px;color:var(--tx2)}
+.lk-hero-pick>b {color:#ffe1ae;font-size:14px}
+.lk-count {white-space:nowrap;}
+.lk-support .lk-row>b {color:var(--dim);font-size:12px}
+.lk-support .lk-row {gap:15px}
+.lk-missing {color:#ffb399}
+.lk-explain {margin:9px 4px 16px}
+.lk-hunt .lk-row {font-size:13px}
+.lk-hunt .lk-row b:first-child {margin-right:10px;font-size:15px}
+.lk-info {line-height:1.8;margin:17px 3px}
+.lk-info summary {cursor:pointer}
+.lk-toast:not([hidden]) {position:sticky;z-index:4;top:65px;background:#182b42fa;border:1px solid #4abcaa78;border-radius:12px;padding:6px 12px;box-shadow:0 8px 14px #04081055;margin:10px 0 0;font-size:13px;color:#adf2d3;display:flex;align-items:center;justify-content:space-between}
+@container (max-width:1019px){
+  .lk-five {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lk-hero-pick {grid-column:auto;align-content:center;background:#352d3c55;border-radius:13px;border:1px solid #ffd29833;padding:12px;box-shadow:inset 0 2px 0 #ffca7599}
+  .lk-count {width:100%;white-space:normal}
+  .lk-item {grid-template-columns:minmax(105px,auto) 1fr}
+  .lk-item>div {font-size:11.5px}
+  .lk-gear .lk-card {padding:10px}
+  .lk-hero {gap:12px;padding:13px 16px;grid-template-columns:minmax(278px,1fr) 1.2fr minmax(170px,.75fr)}
+  .lk-noah {padding-left:92px}
+  .lk-gauge {padding-left:12px}
+}
+@container (max-width:835px){
+  .lk-hero {grid-template-columns:1.14fr 1fr}
+  .lk-noah {padding-left:114px}
+  .lk-opener {grid-row:2;grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+  .lk-opener p {margin:5px 0 1px}
+  .lk-hero::before {height:138px;mask-image:linear-gradient(0deg,transparent,#000 25%)}
+  .lk-gear {gap:7px}
+  .lk-gear .lk-item {grid-template-columns:1fr;gap:3px;padding:6px 0}
+  .lk-item>div {flex-direction:row;flex-wrap:wrap;gap:3px 6px}
+  .lk-moves {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lk-modes button {padding:5px 9px}
+  .pg-lucky .page-hd {flex-wrap:wrap;gap:10px}
+  .pg-lucky .page-hd>div:first-child {gap:7px}
+  .pg-lucky .page-hd p {font-size:12px}
+  .lk-support summary {gap:6px}
+}
+@container (max-width:590px){
+  .lk-hero,.lk-gear,.lk-five,.lk-moves {grid-template-columns:1fr}
+  .pg-lucky .page-hd,.pg-lucky .page-hd>div:first-child,.lk-card summary {flex-wrap:wrap}
+  .lk-gauge {padding:0;border:none}
+}

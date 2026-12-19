@@ -1,0 +1,28 @@
+/* Sidebar pins have a separate target from the page link. */
+#nav .nav-line{display:flex;align-items:center;gap:2px}
+#nav .nav-line a{flex:1;min-width:0;padding-inline:9px 5px;gap:8px;white-space:nowrap}
+#nav .nav-pinned{color:var(--agnus);margin-top:6px}
+#nav [data-pin]{display:grid;place-items:center;width:27px;height:29px;flex:none;padding:0;border:none;border-radius:8px;background:none;color:#70829f}
+#nav [data-pin] svg{width:15px;height:15px;fill:none;transform:rotate(37deg);transition:transform .15s}
+#nav [data-pin][aria-pressed=true]{color:#ecc47c}
+#nav [data-pin][aria-pressed=true] svg{fill:currentColor;transform:rotate(18deg)}
+#nav [data-pin]:hover,#nav [data-pin]:focus-visible{background:#ffcc7a1a;color:#ffda92}
+#nav [data-pin]:hover svg{transform:none}
+#nav [data-pin]:focus-visible{outline:1px solid currentColor}
+.nav-status:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:200;pointer-events:none;font-size:13px;color:var(--tx);background:#192640;padding:10px 18px;border-radius:12px;box-shadow:0 6px 25px #02061888;border:1px solid var(--line2)}
+@media(max-width:1150px){
+  #nav .nav-line a{gap:5px;padding-inline:6px 2px;font-size:13px}
+  #nav [data-pin]{width:24px}
+  #nav .nav-line a svg{width:16px}
+  #nav #tor-count,#nav #wakeCount,#nav #ac-badge{font-size:11px}
+}
+@media(max-width:900px){
+  .logo{padding-inline:9px;gap:6px}
+  .logo-mark{height:32px;width:32px}
+  .logo b{font-size:15px}
+  .logo small{font-size:9px;letter-spacing:1px}
+  #nav{padding-inline:6px}
+  #nav .nav-line a{font-size:12px;padding-inline:4px 0;gap:4px}
+  #nav .nav-line a.on:before{left:-6px}
+  #nav [data-pin]{width:22px}
+}

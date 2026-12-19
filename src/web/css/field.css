@@ -1,0 +1,77 @@
+/* The same Monado artwork is used on the desktop and in the guide. */
+#boot .boot-sword { display:block; width:88px; height:88px; margin:0 auto 12px; animation:pulse 1.8s ease-in-out infinite }
+.logo .logo-mark { width:48px; height:48px; object-fit:contain; filter:drop-shadow(0 0 9px #ff433535) }
+#nav a[data-match=field].on { background:linear-gradient(90deg,#19443e90,#10243844) }
+.view.pg-field { height:calc(100vh - var(--toph,57px)); min-height:440px; max-width:none; padding:0 }
+.field-page { height:100%; display:flex; flex-direction:column }
+.field-bar,.field-ctrl,.field-links,.field-head #field-count,.field-legend,.fp-row,.field-drop,.field-rec { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.field-bar { padding:13px 18px; background:#0d1629; border-bottom:1px solid var(--line); gap:12px }
+.field-bar h1 { font-size:18px; margin:0 6px 0 0; letter-spacing:1px }
+.field-links { margin-left:auto; gap:7px }
+.field-bar .btn { padding:6px 10px }
+#field-map { color:#d1efff; font-weight:600; background:#183149; max-width:300px; font-size:14px; flex:1; min-width:197px }
+.field-ctrl { font-size:13px; color:var(--tx2); gap:7px }
+.field-ctrl .inp { padding:6px 7px; color:var(--tx) }
+.field-ctrl input { width:60px; font-size:16px; color:var(--agnus) }
+.field-body { display:grid; grid-template-columns:clamp(265px,23vw,346px) minmax(0,1fr); flex:1; min-height:0 }
+.field-sidebar { display:flex; min-height:0; flex-direction:column; background:#101a30ad; border-right:1px solid var(--line) }
+.field-head { padding:15px 13px 10px; border-bottom:1px solid var(--line) }
+#field-count { justify-content:space-between; font-size:15px }
+#field-count span { font-size:12px; color:var(--tx2) }
+#field-find { width:100%; padding:7px 10px; margin:12px auto; font-size:13px }
+#field-kinds { display:flex; gap:4px }
+#field-kinds button,#field-all { font-size:13px; color:var(--tx2); background:transparent; padding:6px; border:1px solid transparent; border-radius:7px; flex:1 }
+#field-kinds button:hover,#field-all:hover { background:#1c2f4d }
+#field-kinds [aria-pressed=true],#field-all[aria-pressed=true] { background:#163b53; color:#c2eeff; border-color:#2a5e81 }
+#field-items { overflow:auto; flex:1; padding:8px; min-height:0; scrollbar-width:thin }
+#field-all { width:100%; margin-bottom:5px }
+.field-material { display:flex; gap:3px; align-items:center; border:1px solid transparent; border-bottom-color:var(--line) }
+.field-material:hover,.field-material.on { border-radius:9px; background:#192e49 }
+.field-material.on { border-color:#397995 }
+.field-material>button { display:flex; align-items:center; flex:1; gap:9px; padding:11px 0 11px 6px; min-width:0; background:none; border:0; text-align:left }
+.field-material button div { flex:1; min-width:0 }
+.field-material b { font-size:13px; font-weight:600; overflow-wrap:anywhere }
+.field-material em { font:normal 11px var(--num); margin-left:3px; white-space:nowrap }
+.field-material .gr-r1 { color:var(--agnus) }
+.field-material .gr-r2 { color:#eeb0ff }
+.field-material small { color:var(--mut); font-size:12px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:4px }
+.field-material strong { font:600 16px var(--num); color:var(--agnus) }
+.field-material>a { padding:8px 5px; color:var(--keves) }
+.field-material>a:hover { color:white }
+.field-risk,.field-empty { font-size:12px; line-height:1.7; color:var(--mut); padding:11px 14px; border-top:1px solid var(--line) }
+.field-empty { border-top:0; font-size:13px }
+.field-empty .btn { display:block; margin-top:10px; text-align:left; padding:7px }
+.field-empty b { color:var(--tx); font-size:14px }
+.field-area { position:relative; min-height:0 }
+.field-area .mv-msg { background:#0e1422 }
+.drops .drow.on td { background:rgba(92,200,255,.09) }
+#field-view { position:absolute; inset:0 }
+.field-legend,#field-pop:not(:empty) { position:absolute; top:12px; left:12px; color:var(--tx2); background:#081328ec; padding:9px 14px; border:1px solid var(--line2); border-radius:11px; font-size:12px; max-width:calc(100% - 70px) }
+.field-legend input { vertical-align:-2px; accent-color:var(--keves) }
+.fc-field { color:#6bf1b4 }
+.fc-target { color:#ff956c }
+.fc-cache { color:#ffda78 }
+.fc-field::before { content:"● "; font-size:10px }
+.fc-target::before { content:"◆ "; font-size:11px }
+.fc-cache::before { content:"■ "; font-size:11px }
+#field-pop:not(:empty) { bottom:14px; top:auto; min-width:min(400px,calc(100% - 25px)); max-width:calc(100% - 24px); font-size:13px; box-shadow:0 5px 20px #0006 }
+.fp-row { justify-content:space-between; color:var(--tx) }
+.fp-row .btn { font-size:15px; line-height:1.1; padding:4px 9px }
+.fp-notes { max-height:125px; overflow:auto; margin-top:6px }
+.fp-notes>div { display:flex; gap:8px 15px; flex-wrap:wrap; line-height:1.7 }
+.fp-notes a+a { color:var(--agnus) }
+.field-drop { margin:8px 0; justify-content:space-between }
+.field-drop .tabs { margin-bottom:0 }
+.field-rec { margin:10px 0; font-size:13px; color:var(--tx2) }
+#field-from-map { margin-bottom:8px }
+@media(max-width:1150px) {
+  .field-bar { gap:8px; padding:9px 12px }
+  .field-bar h1 { display:none }
+  .field-links .btn { padding:6px }
+  #field-map { font-size:13px; padding:7px }
+  .field-body { grid-template-columns:252px minmax(0,1fr) }
+  .field-head { padding:10px }
+  #field-count { font-size:13px; gap:4px }
+  .field-legend { gap:7px; padding:6px 8px }
+  .field-risk { padding:8px 12px }
+}

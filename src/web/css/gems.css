@@ -1,0 +1,109 @@
+/* Gem recipes and the compact crafting section in the needs list */
+.gem-work { display:grid; grid-template-columns:clamp(185px,15vw,208px) minmax(0,1fr); gap:18px; align-items:start }
+#gem-index,.gem-recipe,.gem-queue { border:1px solid var(--line); background:var(--panel); border-radius:14px; overflow:hidden }
+#gem-index { position:sticky; top:calc(var(--toph) + 12px); padding:9px }
+.gem-tabs { display:flex; gap:4px; padding:3px; background:#080f21; border-radius:10px; margin-bottom:8px }
+.gem-tabs button,.gem-scroll button,.gem-levels button { border:1px solid transparent; background:transparent; color:var(--tx2); border-radius:8px }
+.gem-tabs button { flex:1; padding:6px 1px; font-size:13px; white-space:nowrap }
+.gem-tabs button[aria-pressed=true] { color:#d4f3ff; background:#1a3452; border-color:#3e6385 }
+.gem-tabs button:disabled { color:var(--mut); cursor:default }
+.gem-scroll { overflow:auto; max-height:clamp(340px,calc(100vh - 262px),830px); scrollbar-width:thin; scrollbar-color:#344664 transparent }
+.gem-scroll button { width:100%; display:flex; gap:7px; padding:7px 5px; text-align:left; align-items:center; font-size:13px; min-height:39px }
+.gem-scroll button small { margin-left:auto; white-space:nowrap; font:600 12px var(--num); color:var(--heal) }
+.gem-scroll button:hover,.gem-levels button:hover { color:white; background:#1f2b48 }
+.gem-scroll [aria-pressed=true] { background:linear-gradient(100deg,#1d4768,#1c304a); color:white; border-color:#5088aa }
+.gem-scroll i,.gem-levels i,.gem-tip i { display:inline-block; background:var(--agnus); border-radius:50%; height:6px; width:6px; flex:none }
+#gem-picker { display:none }
+.gem-focus { display:flex; align-items:center; gap:10px; margin-bottom:14px; min-height:54px }
+.gem-focus h2 { font-size:21px; margin:0 0 3px }
+.gem-focus small,.gem-focus label { font-size:13px; color:var(--tx2) }
+.gem-focus label { margin-left:auto; display:flex; gap:8px; align-items:center; white-space:nowrap }
+.gem-focus .inp { color:var(--tx); padding:6px 8px; min-width:88px }
+.gem-levels { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; margin-bottom:14px }
+.gem-levels button { position:relative; background:#121e37; border-color:var(--line); padding:8px 0; font:600 16px var(--num) }
+.gem-levels .reached { color:var(--heal) }
+.gem-levels [aria-pressed=true] { border-color:#5cc8ff99; color:#d7f5ff; background:#153958 }
+.gem-levels i { position:absolute; right:7px; top:7px }
+.gem-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+.gem-recipe { display:flex; flex-direction:column; border-color:var(--line2); --glow:#5cc8ff; --wash:#163450 }
+.gem-recipe:nth-child(2) { --glow:#fac573; --wash:#3b2d27 }
+.gem-recipe.gem-done { --glow:var(--heal); --wash:#123638 }
+.gr-top { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:12px 15px; background:linear-gradient(105deg,var(--wash),#172139); border-bottom:1px solid var(--line) }
+.gr-top select { font:700 21px var(--num); color:var(--glow); background:#060e1b50; padding:6px 8px; min-width:98px }
+.gr-top option { font-size:15px }
+.gr-top div { text-align:right; font-size:14px }
+.gr-top small,.gr-item small,.gr-cost,.gem-tip { font-size:12px; display:block; color:var(--mut) }
+.gr-top small { margin-top:3px; color:var(--tx2) }
+.gr-mats { flex:1 }
+.gr-row { display:flex; align-items:center; gap:10px; padding:10px 14px; min-height:62px; border-bottom:1px solid var(--line) }
+.gr-row:last-child { border-bottom:0 }
+.gr-in { background:#19413942 }
+.gr-item { display:flex; align-items:center; gap:9px; flex:1; min-width:0; color:var(--tx) }
+.gr-item div { min-width:0 }
+.gr-item b { font-size:14px; font-weight:600; overflow-wrap:anywhere; line-height:1.45 }
+.gr-item b i { font:11px var(--num); white-space:nowrap; margin-left:4px }
+.gr-item .gr-r1 { color:#ffdb91 }
+.gr-item .gr-r2 { color:#e9baff }
+.gr-item:hover b { text-decoration:underline; text-underline-offset:3px }
+.gr-item small { margin-top:3px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.gr-row strong { font:600 16px var(--num); color:#fff }
+.gr-one { border-radius:8px; font-size:12px; white-space:nowrap; background:#17304b; border:1px solid #305277; color:#c2eaff; min-width:60px; padding:6px }
+.gr-one:hover { border-color:var(--keves) }
+.gr-one[aria-pressed=true] { color:#89edc4; background:#123937; border-color:#2d6b5c }
+.gr-one[aria-pressed=true]:hover { border-color:var(--heal) }
+.gem-recipe footer { border-top:1px solid var(--line); padding:12px 14px; background:#0b142680 }
+.gr-actions,.gem-receipt,.gem-job,.gem-job>a { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.gr-actions { margin-top:11px; justify-content:space-between; min-height:36px }
+.gr-actions .btn { padding:7px 12px; font-size:13px }
+.btn.gem-finish { color:#a7f1d4; background:#153931; border-color:#327662 }
+.btn.gem-finish:hover { color:white; background:#1d5245; border-color:#6ed9b7 }
+.gem-tip { margin-top:13px; line-height:1.6 }
+.gem-tip span { margin-right:15px; color:var(--agnus); white-space:nowrap }
+.gem-tip i { vertical-align:2px; margin-right:3px }
+.gem-receipt { justify-content:space-between; padding:9px 14px; border-radius:10px; background:#113838ad; color:#a7f1d4; font-size:13px; margin-top:12px }
+.pg-list .gem-receipt,.gem-queue { margin-bottom:14px }
+.gem-queue summary { cursor:pointer; padding:12px 16px; font-weight:600 }
+.gem-queue summary span { color:var(--agnus); margin-left:8px }
+.gem-queue>div { display:flex; align-items:center; flex-wrap:wrap; gap:10px 20px; padding:0 16px 14px; max-height:165px; overflow:auto }
+.gem-job { font-size:13px }
+.gem-job .btn { font-size:12px; padding:5px 8px }
+.gem-job>a { gap:5px }
+.gem-job .inp { padding:5px 6px; font-size:12px; color:var(--tx2); width:99px; border-radius:8px }
+.gem-job + .gem-job { padding-left:12px; border-left:1px solid var(--line2) }
+@media(max-width:1300px) {
+  .gem-work,.gem-cards { gap:11px }
+  .gr-row { padding:10px; gap:7px }
+  .gr-item { gap:6px }
+  .gr-item b { font-size:13px }
+  .gr-top,.gem-recipe footer { padding:11px }
+}
+@media(max-width:1160px) {
+  .gem-work { grid-template-columns:minmax(0,1fr) }
+  #gem-index { position:static; display:flex; gap:10px; padding:0; border:0; background:none }
+  .gem-scroll { display:none }
+  .gem-tabs { margin:0; min-width:190px; padding:1px }
+  #gem-picker { display:block; flex:1; padding:6px 10px }
+  .gr-actions .btn { padding:7px 9px }
+  .gem-focus { margin-bottom:8px }
+  .pg-gems .page-hd { align-items:center; gap:10px; flex-wrap:wrap }
+  .pg-gems .page-hd .btn { padding:6px 9px; font-size:13px }
+}
+@media(max-height:745px) {
+  .pg-gems.view { padding-top:12px }
+  .pg-gems .page-hd { margin:0 0 12px }
+  .pg-gems .page-hd h1 { font-size:22px }
+  .pg-gems .page-hd p { margin-top:2px; font-size:13px }
+  .gem-focus { margin-bottom:7px; min-height:41px }
+  .gem-focus h2 { font-size:17px }
+  .gem-levels { margin-bottom:8px }
+  .gem-levels button { padding-block:5px }
+  .gr-top,.gem-recipe footer { padding:7px 10px }
+  .gr-top select { padding-block:3px; font-size:18px }
+  .gr-actions { margin-top:6px }
+  .gr-row { min-height:45px; padding-block:5px }
+  .gr-item small { margin-top:0 }
+  .gem-scroll { max-height:calc(100vh - 225px) }
+}
+@media(max-width:830px) {
+  .gem-cards { grid-template-columns:minmax(0,1fr) }
+}
