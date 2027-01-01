@@ -176,7 +176,7 @@
     const modes=[['all','全部'],['have','已拥有'],['lack','未拥有'],['pending','待分档'],['use','配装常用']];
     const saleModes=[['sell','可卖'],['resist','抗性'],...(X.fr?[]:[['review','配装未用']]),['keep','保留']];
     let name=byName.has(q.item)?q.item:'',mode=[...modes,...saleModes].some(([k])=>k===q.show)?q.show:'all',
-      filter=groups.some(([k])=>k===q.from)?q.from:'',kw=q.q||'',sort=q.sort==='name'?'name':'default';
+      filter=groups.some(([k])=>k===q.from)?q.from:'',kw=q.q||'';
     let s=A.state(),undo=null,current=[];
     el.innerHTML=`<div class="ac-head"><h1>饰品收集</h1>
       <div class="ac-seg"><button id="ac-book">收集清单</button><button id="ac-sell">卖出建议 <span></span></button></div><div id="ac-totals"></div>
@@ -200,6 +200,9 @@
     const $=sel=>el.querySelector(sel),body=$('#ac-list'),info=$('#ac-info');
     let audit=A.advice(s),allocate=false,edit=null;
     const selling=()=>saleModes.some(([k])=>k===mode);
+    // Keep the two tabs independent. Only explicit overrides need a URL flag.
+    const order={book:!selling()&&q.sort==='name',sale:!selling()||q.sort!=='amount'};
+    const section=()=>selling()?'sale':'book';
     const rowFor=n=>body.querySelector('[data-id="'+byName.get(n)?.id+'"]');
     function status(){
       $('#ac-totals').innerHTML=`<span><b>${s.distinct}</b> / ${catalog.length} 种</span><span>共 <b>${s.total}</b> 件</span>`;
@@ -218,7 +221,8 @@
       badge();
     }
     function remember(){
-      const h=[['item',name],['q',kw],['from',filter],['sort',sort==='name'?sort:''],['show',mode==='all'?'':mode]].filter(a=>a[1])
+      const sort=selling()?(order.sale?'':'amount'):(order.book?'name':'');
+      const h=[['item',name],['q',kw],['from',filter],['sort',sort],['show',mode==='all'?'':mode]].filter(a=>a[1])
         .map(([k,v])=>k+'='+enc(v)).join('&');
       history.replaceState(history.state,'','#/accessories'+(h?'?'+h:''));
     }
@@ -288,11 +292,12 @@
     function refreshList(retain=false){
       const terms=kw.trim().toLowerCase().split(/\s+/);
       current=list.filter(a=>matches(a)&&terms.every(w=>a.hay.includes(w))&&(!filter||a.sources.some(v=>v.group===filter)));
-      if(sort==='name')current.sort((a,b)=>a.n.localeCompare(b.n,'zh-CN'));
+      const byNameOrder=order[section()];
+      if(byNameOrder)current.sort((a,b)=>a.n.localeCompare(b.n,'zh-CN'));
       else if(selling())current.sort((a,b)=>audit.rows.get(b.n).amount-audit.rows.get(a.n).amount);
       if(!retain&&!current.some(a=>a.n===name))name=current[0]?.n||'';
       $('#ac-tabs').innerHTML=(selling()?saleModes:modes).map(([k,n])=>`<button data-filter="${k}" aria-pressed="${k===mode}">${n}</button>`).join('')+
-        `<button class="ac-text" id="ac-sort" title="切换排序">${sort==='name'?'按名称':selling()?'可卖优先':'常用优先'} ⇅</button>`;
+        `<button class="ac-text" id="ac-sort" title="切换排序">${byNameOrder?'按名称':selling()?'可卖优先':'常用优先'} ⇅</button>`;
       $('#ac-count').textContent='饰品 · '+current.length+' 种';
       $('.ac-table-head span:last-child').textContent=selling()?mode==='resist'?'最高档进度':'建议件数':'持有数量';
       body.innerHTML=current.map(entry).join('')||`<div class="ac-idle">${kw||filter?'没有符合条件的饰品':mode==='sell'?'没有需要卖出的饰品':mode==='pending'?'所有饰品已分档':'暂无符合条件的饰品'}<br>
@@ -407,7 +412,7 @@
       else if(b.id==='ac-book')switchTo('all',true);
       else if(b.id==='ac-sell')switchTo('sell',true);
       else if(b.dataset.filter)switchTo(b.dataset.filter);
-      else if(b.id==='ac-sort'){sort=sort==='name'?'default':'name';draw();body.scrollTop=0;}
+      else if(b.id==='ac-sort'){order[section()]=!order[section()];draw();body.scrollTop=0;}
       else if(b.hasAttribute('data-clear-type')){filter=$('#ac-from').value='';draw(true);}
       else if(b.id==='ac-clear')switchTo(kw||filter?mode:'all',true);
     });

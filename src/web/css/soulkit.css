@@ -54,7 +54,10 @@
 .sh-row .sh-fx{font-size:11px;color:#95aaca}
 .sh-art em,.sh-row em{display:inline-block;font-style:normal;font-size:10px;font-weight:450;border-radius:5px;color:#9cc8ec;background:#5592d82b;padding:1px 4px;margin-left:5px}
 .sh-row .sh-miss,.sh-art .sh-miss{background:#d6934026;color:#ffd085}
-.sh-row .sh-made,.sh-good{color:#92edc8}
+.sh-row .sh-made,.sh-art .sh-made,.sh-good{color:#92edc8}
+.sh-raise{display:flex;justify-content:space-between;align-items:center;gap:4px 15px;flex-wrap:wrap;background:#91ebcd0e;border-radius:9px;padding:11px 13px;margin-bottom:13px;font-size:14px;color:#97e8cd}
+.sh-raise:hover{background:#91ebcd1c}
+.sh-raise small{color:var(--sh-muted)}
 .sh-row i{font-style:normal;font-size:10px;white-space:nowrap}
 .sh-talent{gap:8px;margin-top:10px}
 .sh-talent .chip{flex:none}

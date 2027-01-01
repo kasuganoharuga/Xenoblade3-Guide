@@ -15,7 +15,7 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
     p.setDefaultTimeout(4500);
     const ready=()=>p.waitForSelector('#boot.off',{state:'attached'});
     const initial='home awakening builds lucky challenge grind soul gems'.split(' ');
-    const canonical={"概览":"home awakening","战斗":"builds lucky challenge classes soulkit arts buffs","角色":"chara","收集":"items accessories collect list","世界":"quests tor field map grind enemies unique soul","制作":"gems cooking masterwork"};
+    const canonical={"概览":"home endgame awakening","战斗":"builds lucky challenge classes soulkit arts buffs","角色":"chara","收集":"items accessories collect list","世界":"quests tor field map grind enemies unique soul","制作":"gems cooking masterwork"};
     const pin=k=>p.locator('[data-pin="'+k+'"]');
     const toggle=k=>pin(k).click();
     const list=()=>p.evaluate(()=>Array.from(document.querySelectorAll('#nav [aria-pressed=true]'),b=>b.dataset.pin));

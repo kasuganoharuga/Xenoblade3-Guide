@@ -28,6 +28,23 @@
     other: { c: '#9fb3d1', r: 4, shape: 'circ' }
   };
   X.MAPSTY = STY;
+  STY.npc={c:'#ffc46b',r:7,shape:'star'};
+  if(!X.fr)X.terrain.masks.ma07a_02=['####','####','####'];
+  function grid(m){
+    const cv=document.createElement('canvas');
+    cv.width=m.w;cv.height=m.h;
+    const c=cv.getContext('2d',{alpha:false});
+    c.fillStyle='#12233a';c.fillRect(0,0,m.w,m.h);
+    c.strokeStyle='#23425f';c.lineWidth=1;c.beginPath();
+    for(let x=10;x<m.w;x+=50){c.moveTo(x,0);c.lineTo(x,m.h);}
+    for(let y=15;y<m.h;y+=50){c.moveTo(0,y);c.lineTo(m.w,y);}
+    c.stroke();
+    c.fillStyle='#82b1d3';c.font='18px "Microsoft YaHei UI"';
+    c.fillText('拉姆达殖民地　 /　坐标示意图',38,52);
+    c.fillText('↑ 北',m.w-92,52);
+    c.fillText('按相对位置标记，未表示高低差和道路。',38,m.h-36);
+    return cv;
+  }
 
   // The archive holds an atlas, including unrelated edge tiles. Only paint the
   // visible runs. World-to-pixel projection is identical for every map consumer.
@@ -106,7 +123,14 @@
       this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host);
       this.resize();
     }
-    destroy() { this.img=null; this.ticket=null; X.showTip(null); window.removeEventListener('mousemove', this._mm); window.removeEventListener('mouseup', this._mu); this.ro.disconnect(); }
+    destroy() {
+      this.img=null; this.ticket=null; this.afterLoad=null; X.showTip(null);
+      window.removeEventListener('mousemove', this._mm);
+      window.removeEventListener('mouseup', this._mu);
+      this.ro.disconnect();
+      if(X._mv===this)X._mv=null;
+      this.cv.width=this.cv.height=0;
+    }
     resize() {
       const r = this.host.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
@@ -126,6 +150,10 @@
       this._fitPts = this._pending = this.hover = null;
       this.afterLoad = null; this.map = m; this.img = null; this.markers = []; this.focus = null; this.userMoved = false; this._lastFit = null;
       if (!m) { this.msg.textContent = '该地图暂无图片'; this.msg.style.display = ''; this.draw(); return; }
+      if(m.schematic){
+        this.img=grid(m);this.msg.style.display='none';
+        this.fit();this.draw();done?.();return;
+      }
       this.msg.textContent = '加载地图…'; this.msg.style.display = '';
       const img = new Image();
       img.src = 'img/maps/' + id + '.jpg';
@@ -266,10 +294,12 @@
           continue;
         }
         this.shape(c, st, m.color || st.c, x, y, m === this.hover || m === this.focus);
-        if (st.lab != null && s >= st.lab && m.label) {
+        if (st.lab != null && (s >= st.lab || this.map.schematic) && m.label) {
           c.font = `${m.kind === 'colony' ? '600 ' : ''}12px "Microsoft YaHei UI",sans-serif`;
-          c.lineWidth = 3; c.strokeStyle = 'rgba(5,10,22,.85)'; c.strokeText(m.label, x, y - st.r - 9);
-          c.fillStyle = m.kind === 'colony' ? '#ffe2a8' : '#e9f2ff'; c.fillText(m.label, x, y - st.r - 9);
+          const title=this.map.schematic?m.label.replace(/^拉姆达殖民地前? /,''):m.label;
+          const ty=this.map.schematic&&title==='洞内食堂'?y+17:y-st.r-9;
+          c.lineWidth = 3; c.strokeStyle = 'rgba(5,10,22,.85)'; c.strokeText(title,x,ty);
+          c.fillStyle = m.kind === 'colony' ? '#ffe2a8' : '#e9f2ff'; c.fillText(title,x,ty);
         }
       }
       if (this.focus) {
@@ -325,7 +355,7 @@
           const m = /^(收藏道具|饰品|贵重品|宝石)?\/?(.*?)\s*(?:x(\d+))?$/.exec(t);
           return X.esc(m ? m[2] + (m[3] ? ' ×' + m[3] : '') : t);
         });
-        out.push({ x: o.x, z: o.z, kind, label: NAMES[o.type] || o.type, tip: `<div class="tt-h"><div><b>${NAMES[o.type] || o.type}</b><small>${X.esc(o.region || '')}</small></div></div>${lines.length ? `<div class="tt-e">${lines.join('<br>')}</div>` : ''}` });
+        out.push({ source:o, x: o.x, z: o.z, kind, label: NAMES[o.type] || o.type, tip: `<div class="tt-h"><div><b>${NAMES[o.type] || o.type}</b><small>${X.esc(o.region || '')}</small></div></div>${lines.length ? `<div class="tt-e">${lines.join('<br>')}</div>` : ''}` });
       }
       return out;
     },

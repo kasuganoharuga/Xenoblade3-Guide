@@ -63,11 +63,26 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
   assert.deepEqual(await data(),init);
   assert.deepEqual(await read('鲜红头带'),{total:7,pending:7,grades:{}});
   assert.equal((await read('墨丘利耳环')).pending,0);
+  const checkNames=async()=>{
+    assert.match(await p.innerText('#ac-sort'),/按名称/);
+    const names=await p.locator('.ac-entry').evaluateAll(rows=>rows.map(r=>r.dataset.name));
+    assert.deepEqual(names,[...names].sort((a,b)=>a.localeCompare(b,'zh-CN')));
+  };
+  assert.match(await p.innerText('#ac-sort'),/常用优先/);
   await click('#ac-sell');
+  await checkNames();
+  await click('#ac-sort');
+  await p.reload();await p.waitForSelector('#ac-sort');
+  assert.match(await p.innerText('#ac-sort'),/可卖优先/);
+  await click('#ac-sort');await checkNames();
+  await click('#ac-book');assert.match(await p.innerText('#ac-sort'),/常用优先/);
+  await click('#ac-sell');await p.reload();await p.waitForSelector('#ac-sort');
+  await checkNames();assert.deepEqual(await data(),init);
   assert.match(await row('鲜红头带').innerText(),/墨丘利耳环.*可卖 5 件/s);
   assert.match(await row('青金头带').innerText(),/同效果下位饰品/);
   assert.match(await row('破防别针').innerText(),/可卖 1 件/);
   await click('[data-filter="resist"]');
+  await checkNames();
   assert.equal(await p.locator('.ac-entry').count(),13);
   assert.equal(await row('破防别针').count(),0);
   await choose('黄金头带');
@@ -174,6 +189,7 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
   await auditResist(4);
   await seed({counts:{混沌存储器:7,自动平衡器:8,贤者护符:4}});
   await click('#ac-sell');
+  await checkNames();
   assert.equal(await p.locator('[data-filter="review"]').count(),0);
   assert.equal(await p.locator('.ac-entry').count(),0);
   await click('[data-filter="resist"]');

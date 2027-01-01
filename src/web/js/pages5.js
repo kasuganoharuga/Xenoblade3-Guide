@@ -3,7 +3,21 @@
   'use strict';
   const X = window.XB3, I = X.idx, esc = X.esc, enc = encodeURIComponent;
   const Q = X.quests || [], INFO = X.questInfo || {};
-  const CHN = ['', '第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '第七章', '第七章后'];
+  const CHN = ['', '第一章', '第二章', '第三章', '第四章', '第五章', '第六章', '第七章', '通关后'];
+  // Both City conversations share a translated title. Use the quest and
+  // chapter to disambiguate sources /情报/15号殖民地的近况(116) and (117).
+  if(!X.fr)for(const [index,name,after,ch] of [
+    [116,'15号殖民地的士兵们','与六大氏族之子的约定',6],
+    [117,'15号殖民地的近况','15号殖民地的士兵们',7]
+  ]){
+    const q=Q.find(v=>v.k===name),topic='15号殖民地的近况 · '+CHN[ch];
+    q.ch=ch;q.info=[topic];q.cond[0]=['交流情报 '+topic];
+    INFO[topic]={need:1,place:'任意休息地点',ch,source:'https://xenoblade3.cn/情报/15号殖民地的近况('+index+')',
+      pcs:[{i:1,npc:'都市居民',how:'听取匿名对话',loc:[{m:'ma21a_01',x:-81.72,z:111}],
+        cond:[['任务 ',{l:'任务/普通任务/'+after,t:after},' 已完成'],[CHN[ch]+'中推进主线']]}]};
+  }
+  // Subquests inherit their parent hero's gate, missing from the old chapter column.
+  for (const q of Q) if (q.cond?.some(c=>c.some(p=>p.t==='女王的立场'))) q.ch=8;
   const KIND = ['收集', '交付', '料理材料'];
   const STEP_CLS = { '讨伐': 'atk', '收集': 'agnus', '交付': 'agnus', '对话': 'keves', '目的地': 'heal', '交流': 'fr' };
   I.quest = {}; Q.forEach((q, i) => { q.i = i; I.quest[q.k] = q; });
@@ -91,19 +105,21 @@
       `<a class="chip" href="#/quests?k=${enc(u.q.k)}" style="padding:3px 12px${done[u.q.k] ? ';opacity:.5' : ''}">${KIND[u.kind]}「${esc(u.q.n)}」<b class="q">×${u.n}</b>${done[u.q.k] ? '<span class="mut small">已完成</span>' : ''}</a>`).join('')}</div>`;
   };
   const inList = q => { const l = X.store.get('list', {}), its = colItems(q); return its.length && its.every(([k]) => l[k] && l[k].src && l[k].src[srcKey(q)]); };
-  const setList = (qs, on) => {
+  const patchList = (qs, on) => {
     const l = X.store.get('list', {});
     qs.forEach(q => colItems(q).forEach(([k, n]) => X.listSetUse(l, k, srcKey(q), on ? +n : 0)));
-    X.store.set('list', l);
+    return l;
   };
+  const setList = (qs,on) => X.store.set('list',patchList(qs,on));
 
   /* ---------- progress ---------- */
   const doneMap = () => X.store.get('qdone', {});
   const curCh = () => X.chapter();
   const avail = q => !q.ch ? 'u' : q.ch <= curCh() ? 'y' : 'n';
   const setDone = (q, on) => {
-    const m = doneMap(); if (on) m[q.k] = 1; else delete m[q.k]; X.store.set('qdone', m);
-    if (on && colItems(q).length) setList([q], false);   // finished: its materials are no longer needed
+    const m = doneMap(); if (on) m[q.k] = 1; else delete m[q.k];
+    if (on && colItems(q).length) return X.store.commit({qdone:m,list:patchList([q],false)});
+    return X.store.set('qdone',m);
   };
 
   /* ---------- small renderers ---------- */
@@ -174,7 +190,7 @@
       const im = /^交流情报\s*(.+?)\s*$/.exec(pl), info = im && INFO[im[1]];
       if (info) {
         h += `<div class="qinfo"><div class="small">在<b>${esc(info.place || '休息地点')}</b>交流，需要 <b>${info.need || 1}</b> 个情报碎片${info.ch ? ` · 最早${CHN[info.ch]}` : ''}</div>
-          <ul>${(info.pcs || []).map(p => `<li><span class="qpc">碎片 ${p.i}</span>${p.npc ? `<b>${esc(p.npc)}</b>` : ''}${p.how ? `<span class="mut small">${esc(p.how.replace(/^听取/, ''))}</span>` : ''}
+          <ul>${(info.pcs || []).map(p => `<li>${X.sidePlan.check(im[1]+'#'+p.i,'碎片 '+p.i)}${p.npc ? `<b>${esc(p.npc)}</b>` : ''}${p.how ? `<span class="mut small">${esc(p.how.replace(/^听取/, ''))}</span>` : ''}
             ${(p.loc || []).length ? pin(p.loc[0].m, p.loc.filter(o => I.map[o.m]).map(o => { const v = { m: o.m, x: o.x, z: o.z, label: `情报「${im[1]}」碎片 ${p.i}`, sub: o.npc || p.how || '' }; pts.info.push(v); return v; }), '地图') : ''}
             ${p.cond ? `<div class="small mut">出现条件：${p.cond.map(c2 => line(c2, { kind: 'info' })).join('；')}</div>` : ''}</li>`).join('')}</ul></div>`;
       }
@@ -202,7 +218,7 @@
         ${q.th ? `<img class="qd-th" src="img/qthumb/${enc(q.th)}" alt="">` : ''}
         ${q.sum ? `<p class="qd-sum">${esc(q.sum).replace(/\n/g, '')}</p>` : ''}
         <div class="row small">${q.lv ? `<span class="tag">推荐 Lv ${q.lv}</span>` : ''}<span class="tag">${esc(q.grp || q.rg)}</span>${(q.hero || []).map(h => X.chip.chara(h, 20)).join('')}</div>
-        ${X.tor?.questLink(q.k) || ''}${itemsHtml}
+        ${X.tor?.questLink(q.k) || ''}${q.k==='七名诺彭'?'<a class="btn sm" href="#/endgame?tab=forge">规划异刃强化与始源碎片 →</a>':''}${q.ch===8?'<a class="btn sm" href="#/endgame?tab=heroes">通关指南 · 后续任务 →</a>':''}${itemsHtml}
         ${res ? `<div class="qsec"><h4>奖励</h4>${res}</div>` : ''}
       </div>
       <div class="qd-r">
@@ -210,6 +226,7 @@
         ${q.nod ? '<div class="mut">攻略站上暂时没有这个任务的详细页面。</div>' : ''}
         ${condHtml ? `<div class="qsec"><h4>领取条件${q.ch ? `<span class="qch ${avail(q)}">${CHN[q.ch]}起</span>` : ''}</h4><ul class="qcond">${condHtml}</ul>
           ${q.miss ? '<div class="qwarn">条件里有「未进行 / 未完成某任务」：先做了那个任务，这个任务可能就接不到了。</div>' : ''}</div>` : ''}
+        ${q.k==='诺彭的名册'?X.sidePlan.caravanLink():''}
         ${steps ? `<div class="qsec"><h4>任务流程</h4><ol class="qsteps">${steps}</ol></div>` : ''}
       </div>
       <div class="qd-map"><div id="qmp"></div></div></div>`;
@@ -219,17 +236,20 @@
   /* ---------- page ---------- */
   X.page('quests', {
     title: '支线任务',
-    render(el, args, q) {
+    render(el, args, q, visit) {
       // the status tab is remembered (xb3:qSt), so coming back from the sidebar keeps 未完成
-      let st = X.store.get('qSt', 'all'), rg = '', av = q.av === 'w' ? 'w' : '', sort = X.store.get('qSort') || 'site', text = q.q || '', open = q.k && I.quest[q.k] ? q.k : null, panel = null;
+      let st = q.st || X.store.get('qSt', 'all'), rg = '', av = ['w','y','n','u','i','post'].includes(q.av) ? q.av : '', sort = X.store.get('qSort') || 'site', text = q.q || '', open = q.k && I.quest[q.k] ? q.k : null, panel = null;
+      if(visit)({st,rg,av,sort,text,open}=visit);
+      X.rememberVisit(()=>({st,rg,av,sort,text,open}));
+      X.onLeave(()=>panel?.mv.destroy());
       if (!['all', 'todo', 'done'].includes(st)) st = 'all';
       // a link to one quest (?k=) must show it, even when the remembered tab would hide it; this visit only
       if (open && st !== 'all' && (st === 'done') !== !!doneMap()[open]) st = 'all';
-      el.innerHTML = X.ui.hdr('支线任务', '全部 155 个普通任务（支线任务）。打勾记录已完成；点击任务查看领取条件、需要的情报碎片、任务流程、地图位置和奖励。需要交付的素材可以一键加入需求清单，任务完成后会自动从清单里移除。数据来自 xenoblade3.cn。') +
+      el.innerHTML = X.ui.hdr('支线任务', '全部 155 个普通任务（支线任务）。打勾记录已完成，点击任务查领取条件、情报碎片和地图。交付素材可加入清单，完成后移除对应需求。', '<a class="btn sh-open" href="#/endgame?tab=side">支线查漏 ↗</a>') +
         `<div class="panel q-prog" id="prog"></div>
         <div class="filters"><div id="fst"></div>
           <select class="inp" id="frg"><option value="">全部地区</option>${REGIONS.map(r => `<option>${esc(r)}</option>`).join('')}</select>
-          <select class="inp" id="fav"><option value="">全部领取时机</option><option value="y">已到所需章节</option><option value="n">进度还不够</option><option value="u">章节不明</option><option value="i">需要交付素材</option><option value="w" ${av === 'w' ? 'selected' : ''}>英雄觉醒的前置</option></select>
+          <select class="inp" id="fav"><option value="">全部领取时机</option><option value="y">已到所需章节</option><option value="n">进度还不够</option><option value="post">通关后任务</option><option value="u">章节不明</option><option value="i">需要交付素材</option><option value="w" ${av === 'w' ? 'selected' : ''}>英雄觉醒的前置</option></select>
           <input class="inp" id="fq" placeholder="任务 / NPC / 地点 / 物品" style="width:200px" value="${esc(text)}"><div id="fso"></div><span class="mut small" id="cnt"></span></div>
         <div class="tbl-wrap"><table class="tbl q-tbl"><thead><tr><th style="width:46px">完成</th><th style="width:84px"></th><th>任务</th><th class="r" style="width:64px">等级</th><th style="width:170px">领取时机</th><th style="width:130px">需要物品</th><th style="width:190px">奖励</th></tr></thead><tbody id="tb"></tbody></table></div>`;
 
@@ -252,7 +272,7 @@
       const list = () => {
         const d = doneMap(), t = text.trim().toLowerCase();
         let l = Q.filter(x => (st === 'all' || (st === 'done' ? d[x.k] : !d[x.k])) && (!rg || x.rg === rg) &&
-          (!av || (av === 'i' ? colItems(x).length : av === 'w' ? wakeOf(x.k) : avail(x) === av)) && (!t || x.hay.includes(t)));
+          (!av || (av === 'i' ? colItems(x).length : av === 'w' ? wakeOf(x.k) : av === 'post' ? x.ch===8 : avail(x) === av)) && (!t || x.hay.includes(t)));
         if (sort === 'lv') l = l.slice().sort((a, b) => (a.lv || 999) - (b.lv || 999) || a.i - b.i);
         else if (sort === 'ch') l = l.slice().sort((a, b) => (a.ch || 99) - (b.ch || 99) || (a.lv || 999) - (b.lv || 999));
         return l;
@@ -292,7 +312,7 @@
           const layers = [{ key: 'q', label: '领取 / 触发地点', kind: 'quest', pts: dt.pts.quest }, { key: 'i', label: '情报碎片', kind: 'info', pts: dt.pts.info },
             { key: 'e', label: '任务地点', kind: 'event', pts: dt.pts.event }, { key: 'n', label: '讨伐目标', kind: 'enemy', pts: dt.pts.enemy }];
           const mh = host.querySelector('#qmp');
-          if (layers.some(l => l.pts.length)) panel = X.mapPanel(mh, layers, { h: 420 }); else mh.parentNode.remove();
+          if (layers.some(l => l.pts.length)) panel = X.mapPanel(mh, layers, { h: 420,temporary:true }); else mh.parentNode.remove();
           host.addEventListener('click', e => {
             const b = e.target.closest('[data-pin]'); if (!b || !panel) return;
             const p = dt.pins[+b.dataset.pin]; if (!p || !p.list.length) return;
@@ -304,7 +324,9 @@
 
       el.querySelector('#fst').outerHTML = X.ui.tabs([{ k: 'all', label: '全部' }, { k: 'todo', label: '未完成' }, { k: 'done', label: '已完成' }], st, k => { st = k; X.store.set('qSt', k); draw(); });
       el.querySelector('#fso').outerHTML = X.ui.tabs([{ k: 'site', label: '按地区' }, { k: 'lv', label: '按等级' }, { k: 'ch', label: '按章节' }], sort, k => { sort = k; X.store.set('qSort', k); draw(); });
+      el.querySelector('#frg').value=rg;
       el.querySelector('#frg').onchange = e => { rg = e.target.value; draw(); };
+      el.querySelector('#fav').value = av;
       el.querySelector('#fav').onchange = e => { av = e.target.value; drawProg(); draw(); };
       el.querySelector('#fq').oninput = e => { text = e.target.value; draw(); };
       el.querySelector('#prog').addEventListener('click', e => {
@@ -316,9 +338,11 @@
         }
       });
       tb.addEventListener('change', e => {
+        const pc=e.target.closest('[data-note]');
+        if(pc){X.sidePlan.toggle(pc,tb);return;}
         const c = e.target.closest('[data-ck]'); if (!c) return;
         const x = I.quest[c.dataset.ck]; if (!x) return;
-        setDone(x, c.checked); drawProg();
+        if(!setDone(x,c.checked)){c.checked=!c.checked;return;} drawProg();
         const top = c.getBoundingClientRect().top;
         draw();
         const next = Array.from(tb.querySelectorAll('[data-ck]')).find(b => b.dataset.ck === x.k);

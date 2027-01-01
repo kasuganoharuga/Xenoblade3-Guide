@@ -28,7 +28,7 @@ const url = pathToFileURL(path.resolve(process.argv[2] || path.join(__dirname, '
         X.unique.length,X.maps.length,X.chara.length,X.search('马修').length,X.search('龙鹰的魔角').length,
         X.items.filter(it=>it.fr||it.d?.some(d=>d[5])).length, X.items.flatMap(it=>it.d||[]).filter(d=>d[1].some(ref=>!X.enemyOf(ref))).length];
     });
-    assert.deepEqual(base,[28,27,28,125,22,28,0,0,0,0]);
+    assert.deepEqual(base,[28,27,28,125,23,28,0,0,0,0]);
     // Construction tests use only this isolated Playwright profile.
     await goto('tor');
     assert.equal(await p.innerText('#tor-count'),'0 / 10');

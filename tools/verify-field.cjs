@@ -145,7 +145,7 @@ const dir=path.resolve(process.argv[2]||'src/web');
     });
     assert.equal(ok,true);
   }
-  assert.equal(maps,23);assert.equal(patches,20);assert.deepEqual(errors,[]);
+  assert.equal(maps,24);assert.equal(patches,20);assert.deepEqual(errors,[]);
   console.log('PASS '+maps+' maps, '+blanks+' excluded tiles, '+patches+' restored tiles, 6 levels and both campaigns');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

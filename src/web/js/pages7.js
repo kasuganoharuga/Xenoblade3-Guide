@@ -8,12 +8,12 @@
   if (X.fr) return;
   /* level-difference tables (d = enemy level − party level) */
   const UP = [1, 1.05, 1.10, 1.17, 1.24, 1.34, 1.45, 1.57, 1.70, 1.84, 2.00];          // gains, d = 0..10+
-  const DMG = [1, 1, 1, 1.05, 1.15, 1.25, 1.40, 1.60, 1.80, 2.00, 2.20];               // enemy damage, d = 0..10
+  const DMG = [1, 1, 1, 1.05, 1.15, 1.25, 1.40, 1.60, 1.80, 2.00, 2.20, 2.40, 2.60, 2.80, 3, 3.2, 3.4, 3.6, 3.8, 4, 4.5];
   const LOW = [1, .95, .86, .77, .69, .62, .56, .50, .45, .41, .37, .33, .30, .27, .24, .22, .20, .18, .16, .14, .13]; // EXP / CP
   const LOW_CSP = [1, .95, .74, .48, .24, .12];                                          // succession points, 0 from −6
   const mCP = d => d >= 0 ? UP[Math.min(d, 10)] : LOW[Math.min(-d, 20)];
-  const mCSP = d => d >= 0 ? UP[Math.min(d, 10)] : (LOW_CSP[-d] || 0);
-  const mDMG = d => d <= 0 ? 1 : DMG[Math.min(d, 10)];
+  const mCSP = d => d === 2 ? 1.12 : d >= 0 ? UP[Math.min(d, 10)] : (LOW_CSP[-d] || 0);
+  const mDMG = d => d <= 0 ? 1 - .02 * Math.max(0, Math.min(-d, 20)-2) : DMG[Math.min(d, 20)];
   const RISK = { safe: 3, std: 5, hard: 8 };
   const OFF_DEF = { '安格努斯主堡': 1 };
   const SKIP_FAM = { '梅比乌斯': 1 };
@@ -60,7 +60,7 @@
     for (const u of X.unique) for (const p of u.pts || []) {
       const map = I.map[p.m]; if (!map) continue;
       const an = areaOf(p.m, p.x, p.z);
-      uq.push({ u, lv: parseInt(u.lv, 10) || 0, m: p.m, x: p.x, z: p.z, rg: map.region, key: p.m + '|' + an });
+      uq.push({ u, lv: u.max, m: p.m, x: p.x, z: p.z, rg: map.region, key: p.m + '|' + an });
     }
     const regions = [];
     for (const m of X.maps) if (!regions.includes(m.region)) regions.push(m.region);
@@ -86,8 +86,7 @@
       const a = areas[s.key] || (areas[s.key] = { key: s.key, m: s.m, an: s.an, rg: s.rg, score: 0, ok: [], strong: [], uq: [], lo: 999, hi: 0, el: 0, cond: 0 });
       if (r.d > cap) { a.strong.push(s); continue; }
       if (r.d < -5) continue;
-      Object.assign(s, { r });
-      a.ok.push(s);
+      a.ok.push({...s,r});
       a.lo = Math.min(a.lo, s.e.lv[0]); a.hi = Math.max(a.hi, s.e.lv[1]);
       if (s.e.el) a.el++;
       if (s.e.c) a.cond++;
@@ -119,6 +118,8 @@
   };
   const save = s => X.store.set('grind', s);
 
+  X.grindTools = {load,compute,mCP,mCSP,mDMG};
+
   // Reuse the grind region toggles and the stricter field safety filters.
   // Score only usable spawns. Don't average a risky monster into range.
   X.luckyHunt = () => {
@@ -139,7 +140,7 @@
   };
 
   /* ---------- rendering helpers ---------- */
-  const mulCell = d => mCSP(d) === mCP(d) ? pct(mCP(d)) : `<span class="${mCSP(d) ? '' : 'zero'}" title="ç»§æ¿ç¹">${pct(mCSP(d))}</span><span class="mut"> / </span><span title="ç»éªãèé¶ç¹">${pct(mCP(d))}</span>`;
+  const mulCell = d => mCSP(d) === mCP(d) ? pct(mCP(d)) : `<span class="${mCSP(d) ? '' : 'zero'}" title="继承点">${pct(mCSP(d))}</span><span class="mut"> / </span><span title="经验、职阶点">${pct(mCP(d))}</span>`;
   const dCls = d => d >= 6 ? 'd-hi2' : d >= 1 ? 'd-hi' : d === 0 ? 'd-eq' : d >= -2 ? 'd-lo' : 'd-lo2';
   const lvTxt = e => e.lv[0] + (e.lv[1] !== e.lv[0] ? '–' + e.lv[1] : '');
   const enChip = o => `<a class="gr-en ${dCls(o.r.d)}" href="${X.link.enemy(o.e)}" title="${esc(o.e.n)} · Lv ${lvTxt(o.e)} · ${o.n} 处">${esc(o.e.n)}<b>${lvTxt(o.e)}</b>${o.n > 1 ? `<small>×${o.n}</small>` : ''}</a>`;
@@ -179,7 +180,7 @@
     render(el) {
       const s = load(); const d0 = build();
       let open = null, panel = null;
-      el.innerHTML = X.ui.hdr('练级地区推荐', '输入队伍现在的等级，按「解锁新职阶」和「提升职阶等级」的效率推荐区域和怪物。') +
+      el.innerHTML = X.ui.hdr('练级地区推荐', '输入队伍现在的等级，按「解锁新职阶」和「提升职阶等级」的效率推荐区域和怪物。','<a class="btn sm" href="#/endgame?tab=train">通关调级试算 →</a>') +
         `<div class="panel gr-ctl">
           <div class="gr-lv"><span class="mut small">队伍等级</span><button class="btn sm" data-lv="-1">−</button><input class="inp num" id="glv" type="number" min="1" max="99" value="${s.lv}"><button class="btn sm" data-lv="1">+</button></div>
           <div><span class="mut small">目标</span> <span id="ggoal"></span></div>
@@ -191,7 +192,7 @@
         <div class="row" style="margin:14px 0 8px;justify-content:space-between"><span id="gview"></span><span class="mut small" id="gcnt"></span></div>
         <div id="gout"></div>
         <div class="panel pl-rules small" style="margin-top:16px">
-          <p><b>怎么算的</b>：等级差倍率来自 Xeno Series Wiki（Level / Class (XC3)）。打比队伍高的敌人，经验、职阶点和继承点 +5% 到 +100%（高 10 级封顶 ×2），但敌人伤害也更高：高 5 级 ×1.25，高 8 级 ×1.8。</p>
+          <p><b>怎么算的</b>：按<a href="https://xenoblade3.cn/战斗系统/等级差修正" target="_blank" rel="noopener">等级差修正表</a>估算。打比队伍高的敌人，经验、职阶点和继承点 +5% 到 +100%（高 10 级封顶 ×2），但敌人伤害也更高：高 5 级 ×1.25，高 8 级 ×1.8。</p>
           <p>打比队伍低的敌人，经验和职阶点逐级减少；继承点减少得更快，低 6 级以上完全没有。所以想解锁职阶，要打同级或高几级的怪。</p>
           <p>继承点只看等级差，不随敌人等级增加，所以解锁职阶最快的是「同级到高几级、HP 低、扎堆」的怪。职阶点和经验随敌人等级增加，所以高几级的怪更划算。</p>
           <p>击杀时间按敌人 HP 跟同等级普通怪的比值估算：「皮厚」的打得慢，「皮薄」的打得快。推荐度是相对值，100% 是当前最好的区域，不是精确的点数。</p>

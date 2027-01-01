@@ -40,7 +40,7 @@
       const id = prefer && ms.find(m => m.id === prefer) ? prefer : (cur && ms.find(m => m.id === cur) ? cur : ms[0].id);
       show(id);
     };
-    X.onLeave(() => mv.destroy());
+    if(!opt.temporary)X.onLeave(() => mv.destroy());
     update();
     return { mv, update, show, layers };
   };
@@ -231,26 +231,24 @@
       el.innerHTML = `<div class="panel"><div class="row"><h1 style="margin:0;font-size:26px">${esc(e.n)}</h1>${u ? '<span class="tag atk">珍稀种</span>' : ''}${e.el ? '<span class="tag">可能出现精英</span>' : ''}${u && u.group ? `<span class="tag agnus">${esc(u.group)}</span>` : ''}${X.soulTags(e.h)}</div>
           <div class="row small" style="margin-top:10px;gap:18px"><span><span class="mut">等级</span> <b class="num">${e.lv[0]}${e.lv[1] !== e.lv[0] ? '–' + e.lv[1] : ''}</b></span>${e.hp ? `<span><span class="mut">HP</span> <b class="num">${e.hp.toLocaleString()}</b></span>` : ''}<span><span class="mut">种族</span> ${esc(e.f || '—')}</span><span><span class="mut">地区</span> ${esc((e.rg || []).join('、'))}</span><span class="mut">ID ${e.i}</span></div>
           ${e.c ? `<div class="small" style="margin-top:8px;color:var(--tx2)">出现条件：${esc(e.c)}</div>` : ''}</div>
+        ${u ? X.hunts.detail(u,e) : ''}
         <h2 class="sec">出没位置</h2><div id="mp"></div>
         <h2 class="sec">掉落素材</h2>${e.mt ? `<div class="chips">${e.mt.map(m => X.chip.item(m[0]).replace('</a>', `<b class="q">${m[1]}%</b></a>`)).join('')}</div>` : '<div class="mut">暂无数据</div>'}
         ${X.accessories.enemyDrops(e)}
         ${same.length ? `<h2 class="sec">同名的其他个体<small>${same.length} 个</small></h2><div class="chips">${same.slice(0, 80).map(o => `<a class="chip" style="padding:3px 12px" href="${X.link.enemy(o)}">Lv ${o.lv[0]}${o.lv[1] !== o.lv[0] ? '–' + o.lv[1] : ''} · ${esc((o.rg || []).join(' '))}${o.pt ? '' : ' <span class="mut">（无位置）</span>'}</a>`).join('')}</div>` : ''}`;
       const pts = (e.pt || []).map(p => ({ m: p[0], x: p[1], z: p[2], label: e.n, sub: 'Lv ' + e.lv[0] }));
       if (!pts.length && u) (u.pts || []).forEach(p => pts.push({ m: p.m, x: p.x, z: p.z, label: e.n, sub: '珍稀种' }));
-      X.mapPanel(el.querySelector('#mp'), [{ key: 'e', label: e.n, kind: u ? 'unique' : 'enemy', pts }]);
-    }
-  });
-
-  /* ================= UNIQUE MONSTERS ================= */
-  X.page('unique', {
-    title: '珍稀种',
-    render(el) {
-      const g = {}; X.unique.forEach(u => (g[u.region] = g[u.region] || []).push(u));
-      const rs = X.REGION_ORDER.filter(r => g[r]).concat(Object.keys(g).filter(r => !X.REGION_ORDER.includes(r)));
-      const ck = X.store.get('uq', {});
-      el.innerHTML = X.ui.hdr('珍稀种', `共 ${X.unique.length} 只。打倒后可在右侧勾选，点击「地图」定位。${X.fr ? '' : '勾选灵魂骇入技能也会同步记录对应的珍稀种。'}`) +
-        rs.map(r => `<h2 class="sec">${esc(r)}<small>${g[r].length} 只</small></h2><div class="tbl-wrap"><table class="tbl"><tbody>${g[r].sort((a, b) => a.lv - b.lv).map(u => { const e = I.enemyHref[u.href]; const p = (u.pts || [])[0]; return `<tr style="${ck[u.href] ? 'opacity:.45' : ''}"><td style="width:60px" class="num"><b style="color:var(--agnus)">Lv ${esc(u.lv)}</b></td><td><a href="${X.link.enemy(e || u.href)}" style="color:var(--tx)"><b>${esc(u.name)}</b></a>${u.group ? ` <span class="tag agnus">${esc(u.group)}</span>` : ''} ${X.soulTags(u.href)}</td><td class="small">${e ? esc(e.f || '') : ''}</td><td class="small">${e && e.mt ? e.mt.slice(0, 3).map(m => esc(m[0].replace(/^.*\//, ''))).join('、') : ''}</td><td>${p && I.map[p.m] ? `<a class="btn sm" href="${X.link.map(p.m, 'u=' + enc(u.href))}">地图</a>` : ''}</td><td style="width:40px"><input type="checkbox" data-u="${esc(u.href)}" ${ck[u.href] ? 'checked' : ''} style="width:17px;height:17px;accent-color:var(--heal)"></td></tr>`; }).join('')}</tbody></table></div>`).join('');
-      el.querySelectorAll('[data-u]').forEach(i => i.onchange = () => { const c = X.store.get('uq', {}); if (i.checked) c[i.dataset.u] = 1; else delete c[i.dataset.u]; X.store.set('uq', c); i.closest('tr').style.opacity = i.checked ? .45 : 1; });
+      const layers = [{ key:'e',label:e.n,kind:u?'unique':'enemy',pts }];
+      if(u){
+        X.hunts.bindDetail(el,u);
+        const grave=X.hunts.grave(u);
+        if(grave){
+          layers[0].pts=pts.filter(p=>p.m!==grave.m||Math.hypot(p.x-grave.x,p.z-grave.z)>0.15);
+          if(!layers[0].pts.length)layers[0].pts=(u.pts||[]).map(p=>({...p,label:e.n}));
+          layers.push({key:'grave',label:'墓碑 · 再战',kind:'grave',pts:[grave]});
+        }
+      }
+      X.mapPanel(el.querySelector('#mp'),layers);
     }
   });
 
@@ -270,9 +268,11 @@
       const byRg = {}; X.maps.forEach(m => (byRg[m.region || '其他'] = byRg[m.region || '其他'] || []).push(m));
       el.innerHTML = `<div class="map-page"><div class="map-side">
           <a class="btn" href="#/field" id="field-from-map">在这张图找需求素材 →</a>
+          ${X.fr?'':'<div id="at-map-side"></div>'}
           <h3>图层</h3><div id="lys"></div>
           <h3>地图</h3><div class="map-list">${Object.keys(byRg).map(r => `<div class="rg">${esc(r)}</div>${byRg[r].map(m => `<button data-m="${m.id}">${esc(m.name.replace(/全域地图$/, ' · 全域'))}</button>`).join('')}`).join('')}</div>
         </div><div class="map-main"><div id="mv"></div>
+          ${X.fr?'':'<div id="at-map-card" hidden></div>'}
           <div class="map-find"><div class="search" style="width:300px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="mf" placeholder="在地图上查找素材或怪物…" autocomplete="off"><div class="sug" id="mfs"></div></div><span id="fchip"></span></div>
         </div></div>`;
       const mv = new X.MapView(el.querySelector('#mv'));
@@ -291,14 +291,17 @@
       };
       const refresh = (fit) => {
         let ms = X.markers.locations(mapId, on);
-        ms = ms.concat(X.markers.mapcol(mapId, on));
+        const found=X.markers.mapcol(mapId,on);
+        ms = ms.concat(atlas?atlas.decorate(found):found);
         if (on.unique) ms = ms.concat(X.markers.unique(mapId));
         let fpts = null;
         if (find) { fpts = find.pts.filter(p => p.m === mapId).map(p => Object.assign({ kind: find.kind }, p)); ms = ms.concat(fpts); }
         mv.setMarkers(ms, fit ? (fit === true ? fpts : fit) : null);
         return ms;
       };
+      const atlas=X.atlas?.attach(el,mv,refresh);
       const selectMap = (id, fit) => {
+        atlas?.change(id);
         mapId = id; X.store.set('map', id);
         el.querySelector('#field-from-map').href = '#/field/'+id;
         el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === id));
@@ -306,7 +309,7 @@
       };
       el.querySelector('.map-list').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { history.replaceState(history.state, '', X.link.map(b.dataset.m)); selectMap(b.dataset.m); } };
       const setFind = f => {
-        find = f;
+        atlas?.close();find = f;
         mv.setFocus(null);
         el.querySelector('#fchip').innerHTML = f ? `<span class="chip" style="padding:4px 6px 4px 12px">显示：${esc(f.label)} <b class="q">${f.pts.length}</b><button class="btn sm" id="fx" style="margin-left:6px">✕</button></span>` : '';
         if (f) {
@@ -334,6 +337,13 @@
       };
       // initial focus from query
       const ms = selectMap(mapId);
+      if(q.pin&&atlas)atlas.jump(X.atlas.byId.get(q.pin));
+      const guided=X.hunts.mapTarget(q,mapId);
+      if(guided){
+        if(q.shard&&atlas)guided.onClick=()=>atlas.open(X.atlas.byId.get(X.atlas.idOf(guided)));
+        setFind({label:guided.label,kind:guided.kind,pts:[guided]});
+        mv.setFocus(mv.markers.find(m=>m.label===guided.label && m.kind===guided.kind));
+      }
       if (q.acc && X.accessories){
         const item=X.accessories.byName.get(q.acc);
         const entry=item?.sources[Number(q.at)];

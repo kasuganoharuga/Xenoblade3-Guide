@@ -22,61 +22,147 @@
     if(m.role===2 && !['breaker','damage'].includes(m.duty))return '副输出';
     if(m.role===3 && !['engine','healer','buff'].includes(m.duty))return '治疗支援';
     if(m.duty==='breaker'&&!m.steps.includes('破防'))return '协助输出';
+    if(m.duty==='second'&&!m.steps.length)return '副防卫';
     return dutyName[m.duty]||role(m).name;
   }
-  function instruction(m,g,r){
-    if(!m?.k)return '请先在职阶规划里勾选已解锁的职阶，并记录每人的等级。';
-    if(m.lucky){
-      const start=m.charge===100?'开场直接用「无限之剑」':`用${esc(m.own[0]?.name)}打站位，等天赋亮了再拔刀`;
-      return start+(g.solo?'。用和声荡波清场，天赋亮起后用最终幸运七。':
-        r.burst?'。留给队友打爆裂消怒，先别用重力呼啸抢走倒地。':
-        g.waves===1?'。正面用迅子击闪，倒地后接重力呼啸，天赋满时用最终幸运七。':'。和声荡波清群，正面迅子击闪打多段。首领不吃即死。');
-    }
+  // Keys are actual arts. An opener is only available if its art survived
+  // the route filter, the slot limits and the final utility substitutions.
+  const openers={
+    蓄劲提升:'在近战脚下放「蓄劲提升」，让队友吃到暴击率加成。',
+    神秘视觉:'先开「神秘视觉」提高暴击率。',
+    九死一杀:'先开「九死一杀」提高伤害和仇恨获取量。',
+    鬼斩刃:'用「鬼斩刃」拉住主目标，让敌人背对队友。',
+    光谱斩击:'用「光谱斩击」回避重击并吸引仇恨。',
+    火花幻象:'先开「火花幻象」稳住仇恨。',
+    猛砸:'用「猛砸」吸引周围敌人。',
+    彩蝶刃:'用「彩蝶刃」接住主目标。',
+    高贵嘲讽:'队友被盯上时用「高贵嘲讽」拉回目标。',
+    电子领域:'把「电子领域」放在前排脚下吸收伤害。',
+    十字冲击:'先打「十字冲击」，把补充力量留给重击。',
+    双旋斩II:'从侧面打「双旋斩II」提高暴击率。',
+    反逆之刃:'绕到背后打「反逆之刃」。',
+    快速射击:'从正面用「快速射击」躲开敌人的重击。',
+    脉冲波:'敌人聚拢后再用「脉冲波」。',
+    暴君十字:'用「暴君十字」给主目标附加减益。',
+    热情澎湃:'先开「热情澎湃」强化输出。',
+    召唤元素:'开场用「召唤元素」积累元素。',
+    无双炎刃:'从正面用「无双炎刃」起手。',
+    大地之击:'用「大地之击」打聚在一起的目标。',
+    迅速射击:'从侧面用「迅速射击」打出站位加成。',
+    大轮花:'把「大轮花」放在主力输出脚下，加快战技填充。',
+    环绕治疗:'站在前排附近，队友掉血时用「环绕治疗」。',
+    力量之环:'把「力量之环」放在主力输出脚下。',
+    治疗弹:'等前排掉血后用「治疗弹」群体回复。',
+    救赎:'队友一起掉血时用「救赎」群体回复。',
+    棱镜之环:'把「棱镜之环」放在近战队友脚下。',
+    圣灵之光:'先用「圣灵之光」获得增益。',
+    破军:'靠近需要治疗的队友，用「破军」边打边回复。',
+    无相刃:'用「无相刃」降低主目标的物理防御。',
+    胧影:'用「胧影」为前排提供回避领域。'
+  };
+  function fusionPartner(m,link){
+    if(link?.step!=='猛击'||link.source==='天赋')return null;
+    const partner=link.source==='大师'?m.own[link.row]:m.master[link.row];
+    return partner && !C.stepOf(partner) ? partner : null;
+  }
+  function opener(m,g){
+    // Don't spend the partner of a recommended fusion finisher at the start.
+    const reserved=g.solo?null:fusionPartner(m,m.links.find(a=>a.step==='猛击'));
+    const arts=m.own.concat(m.master).filter(a=>a!==reserved);
+    const has=n=>arts.some(a=>a.name===n);
     if(m.spirit){
-      const first=[...m.own,...m.master].find(a=>C.stepOf(a));
-      return '设为'+m.spirit+'。'+(m.role===3?'优先救人和维持队伍血量。':m.role===1?'让敌人的正面远离治疗者。':'靠范围攻击清场，优先打队友锁定的目标。')+
-        (first?'用「'+first.name+'」负责'+C.stepOf(first)+'。':'');
+      const a=arts.find(a=>!C.stepOf(a)&&/回复|高仇恨值|范围/.test(a.effect))||arts.find(a=>!C.stepOf(a));
+      const roleTip=m.role===3?'贴近受伤队友，优先救人。':m.role===1?'让敌人背对队友，守住前排。':'集火当前目标。';
+      return '选择「'+m.spirit+'」。'+roleTip+(a?'连击间隙用「'+a.name+'」。':'');
     }
-    if(g.solo){
-      if(m.k==='全金属猎豹'){
-        const safe=m.master.concat(m.own).filter(a=>/回避( |$)/.test(a.effect)).map(a=>a.name);
-        return '把'+safe.join('、')+'错开用，靠取消衔接回避。暴力双枪留作普通战技没转好时的保险。';
+    if(g.solo && m.k==='全金属猎豹'){
+      const dodge=arts.concat(m.talent||[]).filter(a=>/(^| )回避( |$)/.test(a.effect)).map(a=>'「'+a.name+'」');
+      if(dodge.length)return dodge.join('、')+(dodge.length>1?'错开使用，留一招躲重击。':'留给敌人的重击。');
+    }
+    if(has('九死一杀')&&has('鬼斩刃'))return '先开「九死一杀」，再用「鬼斩刃」拉稳仇恨。';
+    if(has('圣灵之光')&&has('共振旗帜'))return '用「圣灵之光」叠增益，再用「共振旗帜」分享给全队。';
+    if(has('召唤元素')&&has('元素射击'))return '先用「召唤元素」，攒好元素再打「元素射击」。';
+    if(has('暴君十字')&&has('毁灭杀戮'))return '用「暴君十字」附加减益，再用「毁灭杀戮」扩散。';
+    if(has('环绕治疗')&&has('力量之环'))return '在近战脚下放「力量之环」，用「环绕治疗」照顾前排。';
+    if(has('大轮花')&&m.talent?.name==='辉煌旋律')return '在输出位放「大轮花」，队友交完战技后再用天赋「辉煌旋律」。';
+    if(has('电子领域')&&m.role===1)return openers.电子领域;
+    if(has('十字冲击')&&m.k==='闪光击剑士')return openers.十字冲击;
+    if(has('棱镜之环'))return openers.棱镜之环;
+    if(has('胧影'))return openers.胧影;
+    const useful=arts.find(a=>openers[a.name]);
+    if(useful)return openers[useful.name];
+    const dodge=arts.find(a=>/(^| )回避( |$)/.test(a.effect));
+    if(dodge)return '用「'+dodge.name+'」回避敌人的重击。';
+    const a=arts.find(a=>!C.stepOf(a));
+    return a?'用「'+a.name+'」起手。':'';
+  }
+  function linkAdvice(m,r){
+    const parts=[];
+    const result={破防:'破防',倒地:'接倒地',浮空:'打出浮空',眩晕:'打出眩晕',猛击:'猛击收尾',爆裂:'触发爆裂消怒'};
+    for(const link of m.links){
+      const {step,art,source,side,row}=link;
+      const i=r.chain.findIndex(a=>a.step===step);
+      const prior=r.chain[i-1]?.step;
+      const gap=r.chain.slice(0,i).find(a=>!a.users.length);
+      if(gap){
+        parts.push('六人缺少'+gap.step+'，不用专门等「'+art.name+'」接'+step+'。');
+        continue;
       }
-      return '先解决威胁最大的单体，前两轮优先招治疗者。'+C.jobs[m.k][1];
+      const fusion=fusionPartner(m,link);
+      const action=fusion?'「'+m.master[row].name+' × '+m.own[row].name+'」融合':
+        (source==='天赋'?'天赋':'')+'「'+art.name+'」';
+      const self=prior && m.steps.includes(prior);
+      const when=step==='爆裂'?'敌人发怒并眩晕后，':self?'再':prior?prior+'后，':'';
+      const start=when+(side?'从'+side:'')+'用'+action+result[step];
+      const next=r.chain[i+1];
+      if(next?.users.length && !next.users.includes(m.w)){
+        parts.push(start+'，让'+next.users.join('或')+'接'+next.step+'。');
+      }else{
+        parts.push(start+(next?.users.includes(m.w)&&next.step!=='爆裂'?'，':'。'));
+      }
     }
-    const smash=m.master.findIndex(a=>a.name==='万钧强击');
-    if(m.driver&&smash>=0&&m.own[smash]){
-      const attack=m.own[smash].name;
-      return '先等队友浮空，立刻用「'+attack+' × 万钧强击」融合猛击。'+(m.k==='剑斗士'?'侧面剑刃强袭可先起手，保留这组做收尾。':'把这一组留给浮空窗口，其他两组负责清场。');
+    return parts.join('');
+  }
+  function instruction(m,g,r){
+    if(!m?.k)return '';
+    if(m.lucky){
+      const hit=m.own.find(a=>/(侧面|正面|背面)/.test(a.effect));
+      const start=m.charge===100?'开场直接用「无限之剑」。':
+        (hit?'从'+hit.effect.match(/侧面|正面|背面/)[0]+'用「'+hit.name+'」补槽。':'靠职阶动作补槽。')+'天赋亮起后用「无限之剑」。';
+      if(!g.solo&&r.burst)return start+'拔刀后从正面用迅子击闪集火。'+
+        (r.chain.every(a=>a.users.length)?'把倒地的敌人留给队友接眩晕和爆裂。':'队友的连击还不完整，优先集中输出。');
+      return start+(g.waves===1&&r.chain[1].users.length?'拔刀后从正面用迅子击闪，倒地后再用重力呼啸。':'拔刀后用和声荡波清场，天赋充满时用最终幸运七。');
     }
-    if(m.driver && m.talent?.name==='圣剑强袭')return '等队友打出浮空，用圣剑强袭收尾。'+(m.k==='闪光击剑士'?'提前打十字冲击，让下一击吃到补充力量。':'留住天赋战技，不要亮了就交。');
-    if(m.driver && r.burst)return '用'+(m.own.concat(m.master).find(a=>C.stepOf(a)==='破防')?.name||m.own[0].name)+'起手。敌人发怒时转为集火，保留倒地给眩晕和爆裂。';
-    if(m.k==='雅乐士'&&m.talent?.name!=='辉煌旋律')return '大轮花覆盖输出位，站在近战附近支援。';
-    if(m.k==='光剑士'&&!m.own.some(a=>a.name==='光束爆裂'))return '侧面打双旋斩II，绕背用利刃痛击。给主队留出爆裂窗口。';
-    if(m.k==='破碎士'&&m.talent?.name!=='泰山压顶')return '热情澎湃强化输出，战锤前突从侧面打。';
-    if(m.k==='剑斗士'&&smash<0)return '剑刃强袭绕侧破防，大地之击覆盖敌群，仇恨过高时用暗影之眼。';
-    return C.jobs[m.k][1];
+    const prep=opener(m,g);
+    if(g.solo)return prep+'开局优先招募治疗者。';
+    const combo=linkAdvice(m,r);
+    const bonus=r.burst&&m.talent?.effect?.includes('浮空特效')?'天赋「'+m.talent.name+'」可以直接补伤害。':'';
+    return prep+combo+bonus;
   }
   function why(m,g,r){
-    if(m.lucky)return m.charge===100?'开战即可拔刀':'用攻击者站位给无限之剑充能';
-    if(m.spirit)return m.spirit+'打范围输出';
-    if(g.solo&&m.k==='全金属猎豹')return '回避战技轮换，单人开场更稳';
-    if(r.burst&&m.steps.includes('破防'))return '手控破防，留爆裂消怒';
+    if(m.lucky)return m.charge===100?'开场即可拔刀':'先给无限之剑充能';
+    if(g.solo)return m.own.some(a=>/(^| )回避( |$)/.test(a.effect))?'留回避招式躲重击':'优先处理威胁最大的目标';
+    if(m.spirit)return m.spirit+' · '+role(m).name;
+    const last=r.chain.every(a=>a.users.length)&&m.links.find(a=>a.step===r.chain[3].step);
+    if(last)return '手控「'+last.art.name+'」接'+last.step;
+    if(m.steps.includes('破防')){
+      const down=r.chain[1].users;
+      return '手控破防'+(down.includes(m.w)?'，可自行接倒地':down.length?'，由'+down.join('或')+'接倒地':'');
+    }
+    const first=m.links.find(a=>r.chain.slice(0,r.chain.findIndex(t=>t.step===a.step)).every(t=>t.users.length));
+    if(first)return '手控「'+first.art.name+'」接'+first.step;
     if(g.type==='link'&&['诺亚','弥央'].includes(m.w))return '融合蓄灵衔，变身清场';
-    if(m.master.some(a=>a.name==='万钧强击'))return '保留融合猛击收尾';
-    if(m.talent?.name==='圣剑强袭')return m.k==='闪光击剑士'&&m.rk===20?'开场天赋就绪，等浮空再猛击':'留天赋接浮空猛击';
-    if(m.k==='全金属猎豹')return '回避正面攻击，绕背清群';
-    if(m.steps.includes('猛击'))return '手控猛击时机';
     return 'R'+m.rk+' · '+role(m).name;
   }
   function chainGuide(r){
     const parts=r.chain.map(({step,users})=>{
       const links=users.map(w=>{
         const m=r.members.find(n=>n.w===w);
-        const a=[...m.own,...m.master,m.talent].find(t=>C.stepOf(t)===step);
-        if(!a)return '';
-        const side=X.combo.reaction(a.effect).side;
-        return `<button data-who="${w}">${w} · ${esc(a.name)}${side?'（'+side+'）':''}</button>`;
+        const link=m.links.find(t=>t.step===step);
+        if(!link)return '';
+        const {side,art:a,source}=link;
+        const origin=m.spirit&&source!=='天赋'?'灵魂':source;
+        return `<button data-who="${w}">${w} · ${esc(a.name)}${side?'（'+side+'）':''}<small>${origin}</small></button>`;
       });
       return `<div><b>${step}</b>${links.join('')||'暂无'}</div>`;
     });
@@ -139,11 +225,13 @@
     if(gate)warnings.push(gate);
     if(g.rule && !gate.includes(g.rule)) warnings.push(g.rule);
     if(o.lucky && r.blocked)warnings.push('幸运七已停用 · '+r.blocked);
+    if(r.using && r.burst)warnings.push('拔刀后战技固定。重力呼啸和最终幸运七会打断爆裂路线，消怒前先别用。');
     if(g.type==='soul'){
       const missing=r.members.filter(m=>!m.k).map(m=>m.w);
       if(missing.length)warnings.push(missing.join('、')+' 还需学会灵魂骇客');
     }
     const hero=r.hero;
+    if(!g.solo && g.type!=='soul' && !hero)warnings.push('暂无符合本关连击路线的同行英雄');
     const assist=[...r.chain].filter(a=>!a.users.length).map(a=>a.step);
     const chain=r.chain.map(a=>`<span class="${a.users.length?'':'ch-warn'}" title="${a.users.join('、')||'暂无可用战技'}">${a.step} <b>${a.users.length}</b></span>`).join('<i>→</i>');
     const heads=r.members.filter(z=>z.k);
@@ -154,13 +242,14 @@
       ${warnings.length?`<div class="ch-alert">${warnings.map(esc).join('　·　')}</div>`:''}
       <div class="ch-key"><span>${g.tag}</span><strong>${g.idea}</strong></div>
       <div class="ch-points"><div><b>起手</b>${g.start}</div><div><b>后程</b>${g.finish}</div></div>
-      ${g.id===18?'<p>通关后先击败古岚戴普斯、龙轰、尼尔兹宾忒和安比雷欧，在都市交流「艾欧尼翁最强」，再去大剑击败赛菈提尼亚。</p>':''}
+      ${g.id===18?'<p>第七章起可去都市听取情报，讨伐四只强敌后在休息地交流。<a href="#/endgame?tab=boss">核对五大强敌与墓碑 ↗</a></p>':''}
+      ${g.id===19&&gate?'<p><a href="#/endgame">核对本篇 ↗</a>　<a href="?story=fr#/">核对扩展剧情 ↗</a></p>':''}
       ${g.id===10&&X.plan.cap(X.plan.load(),'机械刺客')<20?`<a href="${X.awake.link('机械刺客')}">查看机械刺客觉醒任务 ↗</a>`:''}
       ${g.solo?`<div class="ch-line ch-recruit"><b>招募优先</b>${r.heroes.map(c=>X.chip.chara(c.hero.name,21)).join('')||'<a href="#/builds">记录已加入的英雄</a>'}<small>按商店实际出现顺序取舍</small></div>
       <div class="ch-sub">${o.diff===2?'困难难度下无敌效果失效，使用幸运七需要先兑换许可。':'先独自入场，每 10 层有首领。'}靠浮空攻击控住敌群，招募上限为六位英雄。</div>${license(g,o)}`:
         `<div class="ch-line ch-party"><span>${cnt}</span><span class="ch-divider"></span>
         <button id="ch-chain" class="ch-chain" aria-controls="ch-chain-info" aria-expanded="false" title="查看六人连击分工">${chain}<small>分工 ▾</small></button>
-        ${g.type==='soul'?'<b>禁用英雄</b>':hero?`<span class="ch-hero">同行英雄 ${X.chip.chara(hero.hero.name,24)}<small>${esc(hero.name)}</small></span>`:'<a href="#/builds">补记已加入的英雄</a>'}</div>`}
+        ${g.type==='soul'?'<b>禁用英雄</b>':hero?`<span class="ch-hero">同行英雄 ${X.chip.chara(hero.hero.name,24)}<small>${esc(hero.name)}</small></span>`:'<a href="#/builds">查看已加入的英雄</a>'}</div>`}
       ${g.solo?'':chainGuide(r)}
       ${absent?'<p class="ch-warn">个人职阶记录不足，无法凑齐完整队形。请到<a href="#/builds">职阶规划</a>补记已学职阶。</p>':''}
       ${!g.solo&&assist.length?`<p class="ch-warn">六人当前缺少${assist.join('、')}，先用已有招式控制，不必等完整连击。</p>`:''}
@@ -187,6 +276,7 @@
       ${a.src?`<small>${esc(a.src)} R${a.lv}</small>`:''}</span>${info?`<small class="${fx?'reaction':''}">${esc(info)}</small>`:''}</a>`;
   }
   function member(m,g,r){
+    if(m?.blockedTalent)return `<div class="ch-box">${esc(m.w)} 当前职阶的天赋与本关连击冲突，暂时没有能替换的 R20 天赋。<a href="#/builds">核对其他可用职阶 ↗</a></div>`;
     if(!m?.k)return `<div class="ch-box">${m?.w||''} 暂无可用职阶。<a href="${m?.missing?rankLink(m.missing,m.w):'#/builds'}">前往记录 →</a></div>`;
     const made=X.gemPlan.made(),rows=[0,1,2].map(j=>`<div class="ch-pair">
       ${j>=r.slots?blank('栏位未开'):art(m.master[j])}<span>×</span>${art(m.own[j])}</div>`).join('');
@@ -220,15 +310,24 @@
   function rules(g){
     return `<details class="ch-help"><summary>配队依据、幸运七许可与资料来源</summary>
       <p>读取<a href="#/builds">已勾选的职业和个人等级</a>，结合关卡目标、队伍分工、可用大师技能和连击挑选主控。挑战独立配队，不考虑练级收益，不修改原队伍或锁定。录入首件饰品后，按手册库存统一分配，全队共用件数，每人同类效果限一件。切到参考配装可查看理想目标。</p>
+      <p>计时挑战按关卡选择连击路线，统一检查职业战技、大师战技、天赋战技、灵魂骇入和同行英雄。爆裂队走眩晕后爆裂，猛击队走浮空后猛击。只有条件增伤的战技不会抢连击。天赋冲突时优先用本人已掌握的 R20 天赋替代。</p>
       <p>同一横排的两招可设为融合。需要等连击窗口时可单独释放。每个连击环节按能使用该招的成员人数统计，不含英雄或拔刀后才出现的专属战技。职阶等级看本人，栏位按记录的队伍等级估算。饰品数量不分稀有度，悬停数值仅作参考，点名称可查各档效果和获取方式。</p>
       <p>开关只控制是否安排诺亚用无限之剑。普通天赋也可以使用「随时都能上」。拿到被动与取得大魔境许可是两件事。大魔境困难难度需先在蓝色兑换处花 60,000 蓝色诺彭水晶兑换许可。这里不会花费游戏货币。</p>
       <p>关卡只在切换时显示详情。计时挑战按手册当前章节标注预览，实际开放以游戏为准。成绩按关卡和难度独立保存，选择「记成绩」清空该项。</p>
       <p>${external(wiki,'送行者的收集手册 · 计时挑战')}　${external('https://www.xenoserieswiki.org/wiki/Time_Attack_(XC3)','关卡限制')}　${external('https://www.xenoserieswiki.org/wiki/Archsage%27s_Gauntlet','大仙人大魔境')}　${external('https://www.xenoserieswiki.org/wiki/Prize_X-change_Blue','许可价格')}　${external('https://exionvault.com/xenoblade-chronicles-3-archsage-gauntlet-guide/','全金属猎豹回避思路')}</p>
     </details>`;
   }
+  function companion(r,on){
+    if(!r.hero||!store.get('finished',false))return '';
+    const h=r.companion,A=X.accessories;
+    const slots=h?.acc.map(a=>`<div>${A.link(a.names[0])}<small>${r.equipment.active?A.gradeText(a.star)+' · ':''}${esc(a.note)}</small></div>`).join('')||'';
+    return `<div class="eg-gear"><label class="eg-check"><input type="checkbox" id="ch-hero-gear" ${on?'checked':''}>同行英雄饰品</label>
+      ${h?`<span>${X.chip.chara(h.w,23)}<small>${r.equipment.active?'共用库存':'参考配装'}</small></span>${slots}${A.empty(h.acc.length,r.accSlots)}`:'<small>开启后将同行英雄纳入同一份配装计划。</small>'}</div>`;
+  }
+  C.kitUI={member,memberRow,chainGuide,why,companion};
   X.page('challenge',{title:'挑战之地',render(el,args,q){
     let opt=read(),g,r,focus='',all=false;
-    opt.diff=[0,1,2].includes(opt.diff)?opt.diff:1;
+    opt.diff=/^[012]$/.test(q.diff||'')?+q.diff:[0,1,2].includes(opt.diff)?opt.diff:1;
     g=stages.find(t=>t.id===+(q.id||opt.id))||stages[0];
     const paint=()=>{
       const list=all?r.members:[r.members.find(m=>m.w===focus)||r.members[0]];
@@ -238,12 +337,12 @@
       if(b){b.textContent=all?'只看主控':'展开六人';b.setAttribute('aria-pressed',String(all));}
     };
     function draw(){
-      r=C.solve(X.plan.load(),g,opt);
+      r=C.solve(X.plan.load(),g,{...opt,heroGear:opt.heroGear!==false});
       focus=r.main?.w||r.members[0]?.w;
       all=false;
       const title=g.solo?'入场配装':'六人配装';
       const note=r.main?`建议主控 <b>${r.main.w} · ${r.main.k}</b>　${esc(why(r.main,g,r))}`:'暂无主控人选';
-      el.innerHTML=top(opt,g,r)+plan(g,r,opt)+`<div class="ch-line ch-caption"><h2>${title}</h2><span>${note}</span>
+      el.innerHTML=top(opt,g,r)+plan(g,r,opt)+(g.solo?'':companion(r,opt.heroGear!==false))+`<div class="ch-line ch-caption"><h2>${title}</h2><span>${note}</span>
         ${X.accessories.guide(r.equipment,' · 已配 '+r.equipment.used+'/'+r.equipment.capacity)}
         ${g.solo?'':'<button class="btn sm" id="ch-all">展开六人</button>'}<a href="#/builds">更新职阶 ↗</a></div>
         <div id="ch-members" ${g.solo?'hidden':''}></div><div id="ch-kits"></div>`+rules(g);
@@ -251,14 +350,14 @@
     }
     function update(patch){
       opt={...read(),diff:opt.diff,id:g.id,...patch};
-      store.set('challenge',opt);
+      if(!store.set('challenge',opt))opt=read();
+      if(q.id||q.diff)history.replaceState(history.state,'','#/challenge?id='+g.id+(q.diff?'&diff='+opt.diff:''));
       draw();
     }
     function pick(t){
       if(!t)return;
       const previous=g;
       g=t;
-      if(q.id)history.replaceState(history.state,'','#/challenge?id='+g.id);
       update({[previous.solo?'gauntlet':'time']:previous.id,[g.solo?'gauntlet':'time']:g.id});
     }
     function setEstimate(t,save){
@@ -274,6 +373,7 @@
     el.addEventListener('change',e=>{
       const t=e.target;
       if(t.id==='ch-floor'||t.id==='ch-blue')setEstimate(t,true);
+      if(t.id==='ch-hero-gear')update({heroGear:t.checked});
       if(t.id==='ch-stage')pick(stages.find(z=>z.id===+t.value));
       if(t.id==='ch-result'){
         const results={...read().results}, key=g.id+'-'+opt.diff;

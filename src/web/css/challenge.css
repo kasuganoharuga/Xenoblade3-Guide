@@ -63,7 +63,8 @@
 #ch-chain-info b{color:var(--amber);margin-right:8px}
 #ch-chain-info button{border:1px solid var(--edge);border-radius:6px;color:var(--tx);background:#192a46;font-size:12px;padding:3px 8px}
 #ch-chain-info button:hover{border-color:var(--ice)}
-#ch-chain-info small{display:block;margin-top:9px}
+#ch-chain-info>small{display:block;margin-top:9px}
+#ch-chain-info button small{margin-left:6px;color:var(--ice);font-size:11px}
 .ch-chain i{font-style:normal;color:#7a92b9}
 .ch-chain b{color:var(--ice);font-family:var(--num);font-size:15px}
 .ch-divider{height:15px;width:1px;background:var(--line2);margin:0 5px}

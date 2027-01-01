@@ -43,9 +43,30 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
     X.store.set('grind',{lv:79});
     X.store.set('stage','s6');
     X.store.set('soul',Object.fromEntries(X.soulhack.map(a=>[a.k,true])));
+    // Inspect every equipped slot independently of the on-screen counters.
+    const routeCheck=(g,r)=>{
+      if(g.solo)return;
+      const bad=g.type==='burst'?['浮空','猛击']:['眩晕','爆裂'];
+      const illegal=a=>bad.includes(X.combo.reaction(a?.effect)?.step);
+      for(const m of r.members){
+        if(!m.k)continue;
+        const arts=[...m.own,...m.master,m.talent];
+        for(const a of arts)check(!illegal(a),'off-route #'+g.id+' '+m.w+' '+a?.name);
+        for(const l of m.links){
+          const actual=l.source==='天赋'?m.talent:(l.source==='大师'?m.master:m.own)[l.row];
+          check(actual===l.art&&C.stepOf(actual)===l.step,'wrong slot '+m.k);
+        }
+        const actual=r.chain.filter(c=>!m.lucky&&arts.some(a=>C.stepOf(a)===c.step)).map(c=>c.step);
+        check(JSON.stringify(m.steps)===JSON.stringify(actual),'stale actions '+m.k);
+      }
+      for(const c of r.heroes)for(const a of c.arts){
+        if(X.combo.canUse(a,c.hero.name,true))check(!illegal(a),'hero '+c.hero.name+' '+a.name);
+      }
+    };
     let tested=0,persons=0;
     const assess=(g,o,full)=>{
       const before=JSON.stringify(s),r=C.solve(s,g,o),solo=g.solo,soul=g.type==='soul';
+      routeCheck(g,r);
       tested++;
       const labels=' #'+g.id;
       check(JSON.stringify(s)===before,'state changed');
@@ -94,6 +115,43 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
       for(const diff of [0,1,2])for(const lucky of [false,true])assess(g,{diff,lucky},true);
     }
     check(T.length===22&&T[21].grades[0]===70&&T[21].waves===140,'mode data');
+    // Deliberately sparse rosters force native arts and fallback talents.
+    const narrow=(ranks,i=3,lucky=false)=>{
+      const keys=Object.keys(ranks);
+      const state={team:{},wake:{},rk:{}};
+      for(const k of keys){
+        state.team[k]=1;
+        if(ranks[k]>10)state.wake[k]=1;
+        state.rk[k]=Object.fromEntries(X.MAIN6.map(w=>[w,ranks[k]]));
+      }
+      const r=C.solve(state,T[i],{diff:2,lucky});
+      routeCheck(T[i],r);
+      return r;
+    };
+    const lone=narrow({孤独流浪者:10});
+    check(!lone.hero&&lone.members.every(m=>m.own.some(a=>a.name==='九死一杀')&&m.own.length===3),'lone exile burst');
+    check(narrow({雅乐士:10},0).members.every(m=>m.own.some(a=>a.name==='双月')),'remove opposite finisher');
+    for(const k of ['破碎士','光剑士','闪光击剑士']){
+      const blocked=narrow({[k]:10});
+      check(!blocked.main&&blocked.members.length===6&&blocked.members.every(m=>m.blockedTalent),'incompatible native '+k);
+      const r=narrow({[k]:10,医护铳兵:20});
+      check(r.members.some(m=>m.k===k&&m.talent?.name==='治疗之环'&&m.talent.lv===20),'R20 replacement '+k);
+      check(narrow({[k]:10,医护铳兵:19}).members.every(m=>m.k==='医护铳兵'),'no R19 replacement '+k);
+    }
+    check(narrow({攻骑士:10}).members.every(m=>m.talent.name==='权威之剑'&&!C.stepOf(m.talent)&&m.own.some(a=>a.name==='腾空强击')),'conditional bonus is not launch');
+    for(const k of ['医护铳兵','武术家']){
+      const r=narrow({[k]:10},0);
+      check(r.members.every(m=>m.k===k&&m.own.length===3),'replace native daze '+k);
+    }
+    check(narrow({武术家:10},0,true).main.lucky,'daze in Lucky Seven opener');
+    check(narrow({光剑士:10},3,true).main.lucky,'launch in Lucky Seven opener');
+    check(!narrow({炼世士:10},0).main,'exclude burst talent');
+    check(narrow({破碎士:10},0).members.every(m=>m.links.some(l=>l.source==='天赋'&&l.step==='浮空')),'native talent on matching route');
+    const hacks=X.store.get('soul');
+    X.store.set('soul',Object.fromEntries(X.soulhack.filter(a=>['电流之肤','精神波动','英麦曼机动','相扑重压'].includes(a.n)).map(a=>[a.k,true])));
+    narrow({灵魂骇客:10},13);
+    narrow({灵魂骇客:10},3);
+    X.store.set('soul',hacks);
     seed((i,c)=>i===0&&c.name==='闪光击剑士'?20:[1,5,10,15,20,0][(i+X.classes.indexOf(c))%6]);
     for(const g of T)if(g.id!==14)assess(g,{diff:1,lucky:true},false);
     X.store.set('soul',{});
@@ -123,6 +181,31 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
   });
   assert.deepEqual(report.issues,[]);
   console.log('PASS',report.tested,'parties and',report.persons,'kits including combo, mastery, skills, roles and restrictions');
+  // Advice must reference the final palette of that character, even for
+  // inherited reactions, talent finishers and re-ordered fusion pairs.
+  const checkTips=async()=>{
+    const failures=await p.evaluate(()=>{
+      const X=XB3,c=X.challenge,g=X.challengeStages[+document.querySelector('#ch-stage').value-1];
+      const opt=X.store.get('challenge',{}),r=c.solve(X.plan.load(),g,opt),fail=[];
+      for(const el of document.querySelectorAll('[data-detail]')){
+        const m=r.members.find(z=>z.w===el.dataset.detail);
+        const tip=el.querySelector('.ch-tip').textContent;
+        const have=[...m.own,...m.master,m.talent].filter(Boolean).map(a=>a.name).concat(m.spirit);
+        if(!tip||!have.some(n=>n&&tip.includes(n)))fail.push([m.w,'generic',tip]);
+        for(const [,label] of tip.matchAll(/「([^」]+)」/g)){
+          const parts=label.split(' × ');
+          if(parts.some(n=>!have.includes(n)))fail.push([m.w,'missing',label]);
+          if(parts.length===2&&!m.master.some((a,i)=>a.name===parts[0]&&m.own[i]?.name===parts[1]))fail.push([m.w,'wrong fusion',label]);
+        }
+        if(!g.solo){
+          if(!m.lucky&&(r.burst?/浮空|猛击/:/眩晕|晕眩/).test(tip))fail.push([m.w,'wrong route',tip]);
+          for(const link of m.links)if(!tip.includes(link.art.name))fail.push([m.w,'unmentioned',link.art.name,tip]);
+        }
+      }
+      return fail;
+    });
+    assert.deepEqual(failures,[]);
+  };
   const start=await storage();
   assert.equal(await using(),'false');
   assert.match(await p.innerText('#ch-kits'),/Lv 7/);
@@ -149,6 +232,8 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
   assert.equal(await using(),'true');
   assert.equal(await p.getAttribute('.ch-person.pilot','data-who'),'诺亚');
   assert.match(await p.innerText('.ch-box'),/无限之剑/);
+  assert.match(await p.innerText('.ch-alert'),/重力呼啸和最终幸运七/);
+  await p.click('#ch-all');await checkTips();
   await stage(14);
   assert(await p.isDisabled('#ch-seven'));
   assert.equal(await using(),'false');
@@ -183,11 +268,13 @@ const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../sr
   assert.equal(await p.inputValue('#ch-result'),'S');
   await p.click('[data-diff="1"]');
   assert.equal(await p.inputValue('#ch-result'),'');
+  console.log('PASS route filtering, hero skills, R20 substitutes, limited classes, Soul Hacker and Lucky Seven');
   console.log('PASS saved grades, modes, stages, Lucky Seven switch, rank, pilot and chain details');
   for(const i of Array.from({length:19},(_,i)=>i+1)){
     await stage(i);
     await p.click('#ch-all');
     assert.equal(await p.locator('.ch-box').count(),6);
+    await checkTips();
     assert(!/undefined|NaN/.test(await p.innerText('#view')));
   }
   await p.click('#ch-chain');

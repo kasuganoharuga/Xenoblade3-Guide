@@ -40,7 +40,9 @@
           ${tile('arts','战技', '按职阶和效果查询')}${tile('items','素材图鉴', X.items.length + ' 种素材及来源')}
           ${tile('enemies','怪物', X.enemies.length + ' 条记录')}${tile('unique','珍稀种', X.unique.length + ' 只 · 查看位置')}</div>
           <details class="journey-extra"><summary>通关后联动</summary>
+          <label><input type="checkbox" id="fr-finish" ${store.get('fr:finished',false)?'checked':''}> 已通关扩展剧情 · 供本篇挑战核对</label><br>
           <label><input type="checkbox" id="showBonus" ${X.showBonus ? 'checked' : ''}> 在本篇显示通关后可加入的两位联动英雄及其专属职阶</label></details>`;
+        el.querySelector('#fr-finish').onchange = e => {if(!store.set('fr:finished',e.target.checked)) e.target.checked = !e.target.checked;};
         el.querySelector('#showBonus').onchange = e => store.set('showBonus', X.showBonus = e.target.checked);
       }
     });
@@ -61,6 +63,7 @@
       ${meter('英雄觉醒', aw.count(plan), aw.rows.length, '#/awakening', 'var(--agnus)')}
       ${meter('支线任务', X.quests.filter(q => qd[q.k]).length, X.quests.length, '#/quests', 'var(--keves)')}
       ${unique()}${list()}</div>`;
+    if (X.chapter()>=6 || X.runs.id) return X.endgame.home() + progress + X.tor.home();
     return progress + X.tor.home() + `<div class="journey-next panel"><div class="row"><b>接下来可以看看</b><a href="#/builds/${esc(st.id)}">${aw.chapterName(X.chapter())} · 调整进度 →</a></div>
       ${suggest.length ? `<div class="journey-suggestions">${suggest.map(w => `<a href="${aw.link(w.key)}">${X.avatar(w.heroes[0], 38)}<span><b>${esc(w.name)}</b>
        <small>${aw.status(w, plan, qd) === 'pre' ? '核对前置' : full.includes(w) ? '已到 Rank 10' : '主角支线'} · ${esc(w.where)}</small></span></a>`).join('')}</div>` :

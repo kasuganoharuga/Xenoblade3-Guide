@@ -11,34 +11,34 @@
   const pools=Object.values(I.cls).filter(c=>c.affinity.length);
   const realRank=(s,k,w)=>s.team[k] ? P.rank(s,k,w) : 0;
   const jobs = {
-    // Three preferred class arts, followed by the member's job in a fight.
-    剑斗士:['大地之击 剑刃强袭 暗影之眼','绕侧打破防，等敌人浮空后用范围融合战技收尾。'],
-    闪光击剑士:['抹销一闪 十字冲击 反逆之刃','侧面或背面命中补槽，十字冲击攒好增伤后再交爆发。'],
-    全金属猎豹:['快速射击 致命枪弹 拆解','快速射击留给敌人的大动作，绕背用致命枪弹打群体。'],
-    攻骑士:['闪光流动 腾空强击 神秘视觉','开神秘视觉，侧面打破防。腾空强击用于回避和打暴击。'],
-    光剑士:['双旋斩II 火花终结 光束爆裂','从侧面打双旋斩II，倒地后接光束爆裂，再打猛击。'],
-    武术家:['脉冲波 胡狼尖爪 爆轰一击','敌人聚拢再打脉冲波，胡狼尖爪用来避开反击。'],
-    武翔士:['无双炎刃 红莲枪破 猛火乱舞','破防后从侧面打红莲枪破。血量不稳时暂缓自伤招式。'],
-    皇家召唤师:['召唤元素 元素射击 星辰坠击','召唤元素后释放，星辰坠击留给破防窗口。'],
-    破碎士:['战锤前突 加农球弹 热情澎湃','在侧面蓄天赋，等前一环出现再用泰山压顶。'],
-    机械刺客:['暴君十字 致命啃咬 毁灭杀戮','主目标挂上减益后，用毁灭杀戮扩散。'],
-    幻弓士:['迅速射击 土流坍崩 护持力量','侧面打迅速射击，土流坍崩留给敌人的大招。'],
-    雅姆匠人:['人生走马灯 蓄劲提升 延伸斩击','放暴击领域后绕到侧面，用人生走马灯打破防。'],
-    重装卫士:['重装冲锋 猛砸 百变机枪塔','猛砸拉住周围敌人，重装冲锋留给破防后接倒地。'],
-    孤独流浪者:['千刃天翔 鬼斩刃 漩风','鬼斩刃抢仇恨，倒地后立刻用千刃天翔。'],
-    诺彭勇者:['三重斩 光谱斩击 火花幻象','用三重斩开连击，光谱斩击躲攻击并拉仇恨。'],
-    失落尖兵:['万钧强击 护盾之墙 电子领域','电子领域护队，敌人浮空后才交万钧强击。'],
-    疾风士:['彩蝶刃 大斩击 空中獠牙','彩蝶刃抓住目标，预留大斩击闪开重击。'],
-    守卫指挥官:['护盾痛击 高贵嘲讽 宏伟防护','挑衅后正面防守，看到破防就用护盾痛击。'],
-    命巫女:['救赎 圣剑猛斩 水花','先铺再生，队伍同时掉血时再用救赎。'],
-    战地医护员:['治疗弹 多重爆破 净化弹','净化弹应对减益，留治疗弹处理突发掉血。'],
-    医护铳兵:['环绕治疗 力量之环 涡流','力量之环放在近战脚下，环绕治疗留给范围伤害。'],
-    宝石巧匠:['神圣之刃 黄金之心 棱镜之环','铺好领域再持续攻击，用暴击带动近战回复。'],
-    雅乐士:['大轮花 道返 丛时雨','大轮花覆盖输出位，队友交完战技再用辉煌旋律。'],
-    星辉士:['圣灵之光 共振旗帜 和谐治愈','先叠增益，再用共振旗帜传给全队。'],
-    炼世士:['破军 翔流 冥加','贴近队友打破军回复，需要时用翔流清除减益。'],
-    战略士:['无相刃 雀蜂 幻月','无相刃降低物防，靠雀蜂和再生维持血量。'],
-    战术士:['天风 胧影 逆浪','开回避领域，再用逆浪降低以太防御。']
+    // Preferred class arts only. Advice is derived from the final loadout.
+    剑斗士:'大地之击 剑刃强袭 暗影之眼',
+    闪光击剑士:'抹销一闪 十字冲击 反逆之刃',
+    全金属猎豹:'快速射击 致命枪弹 拆解',
+    攻骑士:'闪光流动 腾空强击 神秘视觉',
+    光剑士:'双旋斩II 火花终结 光束爆裂',
+    武术家:'脉冲波 胡狼尖爪 爆轰一击',
+    武翔士:'无双炎刃 红莲枪破 猛火乱舞',
+    皇家召唤师:'召唤元素 元素射击 星辰坠击',
+    破碎士:'战锤前突 加农球弹 热情澎湃',
+    机械刺客:'暴君十字 致命啃咬 毁灭杀戮',
+    幻弓士:'迅速射击 土流坍崩 护持力量',
+    雅姆匠人:'人生走马灯 蓄劲提升 延伸斩击',
+    重装卫士:'重装冲锋 猛砸 百变机枪塔',
+    孤独流浪者:'千刃天翔 鬼斩刃 漩风',
+    诺彭勇者:'三重斩 光谱斩击 火花幻象',
+    失落尖兵:'万钧强击 护盾之墙 电子领域',
+    疾风士:'彩蝶刃 大斩击 空中獠牙',
+    守卫指挥官:'护盾痛击 高贵嘲讽 宏伟防护',
+    命巫女:'救赎 圣剑猛斩 水花',
+    战地医护员:'治疗弹 多重爆破 净化弹',
+    医护铳兵:'环绕治疗 力量之环 涡流',
+    宝石巧匠:'神圣之刃 黄金之心 棱镜之环',
+    雅乐士:'大轮花 道返 丛时雨',
+    星辉士:'圣灵之光 共振旗帜 和谐治愈',
+    炼世士:'破军 翔流 冥加',
+    战略士:'无相刃 雀蜂 幻月',
+    战术士:'天风 胧影 逆浪'
   };
   // Duty order reflects what each encounter needs. Grade and available
   // reactions are assessed separately, never use training aptitude as damage.
@@ -59,7 +59,42 @@
   };
   const prefs=Object.fromEntries(Object.entries(preferred).map(([k,v])=>[k,words(v)]));
   const roles={lead:2,rush:2,speed:2,burst:2,solo:2,tank:1,wall:1,healer:3,engine:3,buff:3,breaker:2,damage:2,second:1};
-  const stepOf=a=>combo.reaction(a?.effect)?.step;
+  // Only actual reactions change a combo. A name or a conditional damage
+  // bonus (e.g. 权威之剑) does not. Gauntlet recruits have no fixed route.
+  const reaction=a=>combo.reaction(a?.effect ?? a?.fx);
+  const stepOf=a=>reaction(a)?.step;
+  function fitsRoute(ctx,a){
+    const step=stepOf(a);
+    return !step || ctx.g.solo || ctx.route.includes(step);
+  }
+  function routeTalent(ctx,p,c,talent){
+    if(talent && fitsRoute(ctx,talent))return talent;
+    // An incompatible native talent cannot simply be unequipped. Only a
+    // talent that this member has mastered at R20 can replace it.
+    const choices=Object.values(p.talents).filter(a=>a.src!==c.name && fitsRoute(ctx,a));
+    const score=a=>{
+      const wrongBonus=ctx.burst?/浮空特效/.test(a.effect):/晕眩特效|眩晕特效/.test(a.effect);
+      return (I.cls[a.src].role===c.role?4:0)+(stepOf(a)===ctx.route[3]?2:0)-(wrongBonus?1:0);
+    };
+    return choices.sort((a,b)=>score(b)-score(a))[0];
+  }
+  // Read the equipped slots again after substitutions and fusion row swaps.
+  // Both the overview and per-character advice consume this same list.
+  function equipLinks(ctx,m){
+    const links=[];
+    if(m.k&&!m.lucky){
+      for(const [source,arts] of [['职业',m.own],['大师',m.master],['天赋',[m.talent]]]){
+        arts.forEach((art,row)=>{
+          const fx=reaction(art);
+          if(!fx || links.some(a=>a.step===fx.step))return;
+          links.push({...fx,art,source,row});
+        });
+      }
+      links.sort((a,b)=>ctx.route.indexOf(a.step)-ctx.route.indexOf(b.step));
+    }
+    m.links=links;
+    m.steps=links.map(a=>a.step);
+  }
   const availableArt=(a,w)=>a && a.mastery!=='英雄独有' && combo.canUse(a,w,false);
   function personal(s,w){
     const known = pools.filter(c=>realRank(s,c.name,w)>0);
@@ -113,7 +148,9 @@
       if(burst && c.role===3 && duty==='healer') use('崩突');
       if(driver && !burst && !ctx.g.solo && c.role===2 && stepOf(talent)!=='猛击') use('圣剑强袭');
     }
-    const side=words(jobs[k][0]);
+    talent=routeTalent(ctx,p,c,talent);
+    if(!talent)return null;
+    const side=words(jobs[k]);
     const dutyKey={buff:'engine',wall:'tank',second:'tank',speed:'lead',burst:'breaker'}[duty]||duty;
     let extra='';
     if(lucky) side.splice(0,3,...X.lucky.arts(ctx.s,c).picks);
@@ -121,7 +158,9 @@
     else if(k==='医护铳兵' && burst) side[2]='溅射爆裂';
     if(!lucky && k==='剑斗士' && driver && !ctx.mass && !ctx.burst && p.masters['万钧强击']) side[0]='裂空斩';
     if(!lucky && k==='雅乐士' && !burst)side[1]='双月';
-    if(!lucky && k==='光剑士' && burst)side[2]='利刃痛击';
+    if(burst && k==='光剑士')side[2]='利刃痛击';
+    if(burst && k==='孤独流浪者')side[0]='九死一杀';
+    if(burst && k==='失落尖兵')side[0]='嘲讽脉冲';
     if(fmj&&!lucky) extra='无双炎刃 腾空强击 胡狼尖爪';
     else if(burst) extra=({breaker:'三重斩 人生走马灯 护盾痛击 红莲枪破',tank:'护盾痛击 红莲枪破 三重斩 人生走马灯',healer:'溅射爆裂 道返',engine:'溅射爆裂 道返',damage:'三重斩 人生走马灯 溅射爆裂 道返'})[dutyKey]||'';
     else if(duty==='second')extra='千刃天翔 光束爆裂 护盾痛击 三重斩 人生走马灯';
@@ -132,12 +171,11 @@
     const selected=[],master=[],effects=new Set();
     let positions=0,fields=0;
     const add=(a,list)=>{
-      if (!a || list.some(b=>b.name===a.name))return;
+      if (!a || !fitsRoute(ctx,a) || list.some(b=>b.name===a.name))return;
       const step=stepOf(a);
       if(list===master && (step && effects.has(step) || a.faction===c.faction ||
         a.src===k || selected.some(b=>b.name===a.name)))return;
       if(list===master && c.role===1 && ['暗影之眼','夜晚狩猎','死亡禁区'].includes(a.name))return;
-      if(list===master && !ctx.g.solo && (burst?['猛击','浮空']:['眩晕','爆裂']).includes(step))return;
       if(pos(a)&&positions>=(k==='全金属猎豹'?3:2))return;
       if(field(a)&&fields>=(k==='星辉士'?2:1))return;
       if(pos(a))positions++;
@@ -169,7 +207,7 @@
     3:['培植生命 真空吸引 总攻击 蛇眼 双重噬咬 掘洞','治疗之力 龙之号令 战斗费洛蒙 吸血蝙蝠 蝶之粉 水生导弹','大地慈心 药草知识 慈悲女王 治疗者真髓 紧急加速 刚力支援 王族助手 小憩片刻']
   };
   function soulKit(ctx,p,role,duty,driver){
-    const pool=ctx.hacks, k=SOUL, c=I.cls[k],rk=realRank(ctx.s,k,p.w);
+    const pool=ctx.hacks.filter(a=>a.t!=='a'||fitsRoute(ctx,a)), k=SOUL, c=I.cls[k],rk=realRank(ctx.s,k,p.w);
     if(!rk)return null;
     const [base,other,passives]=soulPick[role];
     const choose=(order,filter,n)=>pool.filter(filter).map(a=>({...a,name:a.n,effect:a.fx||'',soul:true}))
@@ -179,8 +217,8 @@
     const master=choose(words(variant+other),a=>a.t==='a'&&a.fac==='安格努斯'&&(!/侧面|背面|正面/.test(a.fx)||a.n==='鹰飞弹'),ctx.slots);
     const skills=choose(words(passives+' 声援再补充 大地能量 回避攻击 惊人的成长 反减益效果体质 野性体质 回复生命 帝王之心 空气身躯'),a=>a.t==='s'&&!/过度攻击|狂战士思想|节能构造|野狼之魂/.test(a.n)&&(!/真髓/.test(a.n)||passives.includes(a.n)),ctx.slots);
     const spirit=role===3?(duty==='engine'?'多重之魂':'治疗之魂'):role===1?'顽强之魂':driver?'力量之魂':'命中之魂';
-    const steps=[...new Set([...own,...master].map(stepOf).filter(Boolean))];
-    const talent=c.arts.find(a=>a.talent&&availableArt(a,p.w));
+    const talent=c.arts.find(a=>a.talent&&availableArt(a,p.w)&&fitsRoute(ctx,a));
+    const steps=[...new Set([...own,...master,talent].map(stepOf).filter(Boolean))];
     return {w:p.w,k,c,rk,driver,role,duty,skills,own,master,steps,talent,spirit};
   }
 
@@ -212,7 +250,7 @@
   // that a particular rarity, a second copy, or a first-clear prize is owned.
   const items={
     crit:'鲜红头带 光学头带 冰纹头带',atk:'陶瓷腰带 白银腰带 蒸气腰带',hit:'碳素手套 英杰手套 虹色手套',
-    machine:'纤维腰带 工作腰带 工具腰带',land:'隐者面罩 暗影面罩 黑色面罩',water:'打击武器腰带 射击武器腰带 斩击武器腰带',
+    air:'荣耀羽毛头带 彩虹羽毛头带 黑色羽毛头带',machine:'纤维腰带 工作腰带 工具腰带',land:'隐者面罩 暗影面罩 黑色面罩',water:'打击武器腰带 射击武器腰带 斩击武器腰带',
     lift:'纤维绷带 皮制绷带 白色绷带',smash:'豪杰护肩 黑玉护肩 钉刺护肩',fusion:'白金方块 黄金方块',
     pin:'破防别针 量子围巾',evade:'钛制支援器 翡翠支援器 齿轮支援器',hate:'幻鸟羽饰 银鸟羽饰 极彩鸟羽饰',
     hp:'钛制护颊 铁制护颊 青铜神殿护颊',block:'坚固弱点护具 重型弱点护具 轻型弱点护具',
@@ -220,12 +258,12 @@
     badge:'手足徽章 友谊徽章',fast:'疾风手环 风之手环',start:'赛勒斯足铠 疾风足铠 旋风足铠',
     revive:'急救头巾 献身首饰',rescue:'回忆吊坠 钛制护颊'
   };
-  const benefits={crit:'暴击率',atk:'攻击力',hit:'命中',machine:'对机械',land:'对陆栖',water:'对水栖',lift:'对浮空',smash:'猛击',fusion:'融合增伤',
+  const benefits={crit:'暴击率',atk:'攻击力',hit:'命中',air:'对飞行',machine:'对机械',land:'对陆栖',water:'对水栖',lift:'对浮空',smash:'猛击',fusion:'融合增伤',
     pin:'降低破防抗性',evade:'回避',hate:'吸引仇恨',hp:'生存',block:'格挡',heal:'回复力',amount:'治疗量',
     badge:'被盯时回充',fast:'开场大师战技',start:'开局伤害',revive:'救援',rescue:'可救援'};
   function gear(ctx,m){
     const {role,k,steps,driver,lucky}=m;
-    const enemy=({机械:'machine',水栖:'water',陆栖:'land'})[ctx.g.tag];
+    const enemy=({机械:'machine',水栖:'water',陆栖:'land',飞行:'air'})[ctx.g.tag];
     const dodge=['疾风士','诺彭勇者'].includes(k);
     const breaker=steps.includes('破防'),smash=steps.includes('猛击');
     let gems,acc;
@@ -240,11 +278,13 @@
     }else{
       gems=words(ctx.g.solo&&!lucky?'不懈的攻手 强化连击 弱点分析':driver?'弱点分析 强化连击 斩铁':'弱点分析 斩铁 杀气消除');
       if(ctx.danger && !ctx.g.solo)gems[2]='命中技巧';
-      if(lucky)acc=['crit',enemy||'atk',ctx.mass?'start':'lift'];
+      if(lucky)acc=['crit',enemy||'atk',ctx.burst?'fusion':ctx.mass?'start':'lift'];
       else if(ctx.g.solo)acc=['badge','crit','fusion'];
       else if(driver)acc=['crit',enemy||(smash?'lift':'atk'),smash?'smash':'fusion'];
       else acc=[breaker?'pin':'crit',enemy||'atk',ctx.danger?'hit':breaker?'crit':'fusion'];
     }
+    // Heroes have no master/fusion slots. Do not consume those accessories.
+    if(m.companion)acc=acc.map(key=>key==='fast'?'amount':key==='fusion'?'start':key);
     if(m.spirit && role===2 && driver)gems[2]='命中技巧';
     if(ctx.g.solo && !lucky && role===2 && k!=='全金属猎豹')gems[0]='斩铁';
     m.gems=gems.slice(0,ctx.slots);
@@ -255,11 +295,19 @@
     const k=c.name,role=c.role,rk=realRank(ctx.s,k,p.w);
     if(k===SOUL) return null;
     const a=palette(ctx,p,c,duty,driver,lucky);
+    if(!a)return null;
     const skills=passives(ctx,p,c,duty,driver,lucky);
     const preferred=prefs[duty], i=preferred.indexOf(k);
     let score=(roles[duty]===role?78:0)+(i<0?0:Math.max(4,36-i*5));
     score+=Math.min(10,rk)*1.6+Math.max(0,rk-10)*.95+Math.min(ctx.slots,skills.length)*2+a.master.length*2;
     score+=skills.slice(0,ctx.slots).reduce((sum,x)=>sum+(x.lv>=15?1.5:0),0);
+    // Encounter-specific resistance is a preference, not a damage forecast.
+    if(ctx.g.def && role===2 && !lucky){
+      const gap=ctx.g.def.physical-ctx.g.def.ether;
+      const attacks=a.own.concat(a.master).filter(a=>a.type==='物理攻击'||a.type==='以太攻击');
+      const lean=attacks.reduce((v,a)=>v+(a.type==='以太攻击'?1:-1),0)/Math.max(1,attacks.length);
+      score+=Math.max(-42,Math.min(42,gap*.56))*lean*(driver?1:.55);
+    }
     if(role===1&&p.w==='兰兹' && !['诺彭勇者','疾风士'].includes(k))score+=5;
     if(role===1&&p.w==='弥央' && ['诺彭勇者','疾风士'].includes(k))score+=5;
     if(role===3&&p.w==='优妮')score+=5;
@@ -311,7 +359,7 @@
         if(j<0||counts[j]<=targets[j]||step==='破防'&&m.duty==='breaker'||
           (m.driver&&j===3)) continue;
         const used=m.own.concat(m.master);
-        const alt=words(utility).map(n=>p.masters[n]).find(a=>a&&a.faction!==m.c.faction&&
+        const alt=words(utility).map(n=>p.masters[n]).find(a=>a&&!stepOf(a)&&a.faction!==m.c.faction&&
           !used.some(t=>t.name===a.name)&&!pos(a)&&(!field(a)||!used.some(field)));
         if(!alt)continue;
         m.master[i]=alt;
@@ -344,20 +392,20 @@
   // Beam search over the six assignments. Keep multiple options per person
   // and reward the actual distinct reactors, not how many arts have a tag.
   function choose(ctx,people){
-    const tasks=duties(ctx),anyJobs=people.some(p=>p.known.length);
+    const tasks=duties(ctx);
     let states=[{members:[],mask:0,counts:[0,0,0,0],value:0}];
     for(const [j,duty] of tasks.entries()){
       const driver=j===0;
       const options=people.map(p=>{
         const lucky=ctx.useLucky && driver;
         if(lucky && p.w!==NOAH)return [];
-        if(!p.known.length) return driver && anyJobs ? [] : [{w:p.w,role:0,rk:0,steps:[],score:-220,driver:false,duty}];
         const list=p.known.filter(c=>!lucky||c.role===2).map(c=>candidate(ctx,p,c,duty,driver,lucky))
           .filter(Boolean).sort((a,b)=>b.score-a.score);
         if(!list.length && !lucky && p.known.some(c=>c.name===SOUL)){
           const kit=soulKit(ctx,p,roles[duty],duty,driver);
           if(kit)list.push({...kit,score:35});
         }
+        if(!list.length)return [{w:p.w,role:0,rk:0,steps:[],score:-220,driver:false,duty,blockedTalent:!!p.known.length}];
         // Keep specialists that can cover an otherwise missing link.
         const keep=list.slice(0,4);
         if(!ctx.g.solo)for(const step of ctx.route)if(!keep.some(z=>z.steps.includes(step))){
@@ -366,10 +414,14 @@
         }
         return keep;
       });
+      // Keep a blank row for a member with no legal class, but never let it
+      // take the pilot slot when somebody else can lead.
+      const canLead=driver&&options.some(list=>list.some(m=>m.k));
       const next=[];
       for(const a of states)for(let i=0;i<6;i++){
         if(a.mask&(1<<i))continue;
         for(const m of options[i]){
+          if(canLead&&!m.k)continue;
           const counts=a.counts.slice();
           let value=a.value+m.score-(m.k && a.members.some(z=>z.k===m.k)?32:0);
           if(!ctx.g.solo)ctx.route.forEach((step,r)=>{
@@ -403,7 +455,9 @@
   };
   function heroes(ctx,party){
     if(ctx.g.type==='soul')return [];
+    // Heroes use their own variants and cannot inherit a replacement.
     const byName=new Map(X.classes.filter(c=>ctx.s.team[c.name]&&c.hero?.name&&!MAIN6.includes(c.hero.name))
+      .filter(c=>c.arts.every(a=>!combo.canUse(a,c.hero.name,true)||fitsRoute(ctx,a)))
       .map(c=>[c.hero.name,c]));
     const heal=party.filter(m=>m.role===3).length;
     const purpose=ctx.g.solo?'solo':!heal?'heal':!party.some(m=>m.role===1)?'tank':
@@ -429,8 +483,14 @@
   }
   function gate(s,g){
     if(g.solo)return '';
-    if(g.id===19)return '需本篇与《崭新的未来》均通关';
-    if(g.id===18)return '需通关并击败炽天神兽赛菈提尼亚，详见关卡攻略';
+    if(g.id===19){
+      const a=X.chapter()===8,b=X.store.get('fr:finished',false);
+      return a&&b?'':a?'待核对《崭新的未来》通关记录':b?'需本篇通关':'需本篇与《崭新的未来》均通关';
+    }
+    if(g.id===18){
+      const a=X.chapter()===8,b=X.store.get('uq',{})[I.enemyId[2510].h];
+      return a&&b?'':a?'需击败炽天神兽赛菈提尼亚':b?'需本篇通关':'需通关并击败炽天神兽赛菈提尼亚';
+    }
     if(X.chapter()<g.ch)return (g.ch===8?'本篇通关后':'第'+g.ch+'章起')+' · 预览';
     if(g.id===10&&P.cap(s,'机械刺客')<20)return '需机械刺客觉醒';
     if(g.type==='soul' && !s.team[SOUL])return '需继承灵魂骇客';
@@ -457,6 +517,7 @@
     }else members=choose(ctx,people);
     refine(ctx,members,people);
     if(!g.solo)members.forEach(arrange);
+    members.forEach(m=>equipLinks(ctx,m));
     const helper=heroes(ctx,members);
     // Party-wide nonstacking buffs must not cost more than one master slot.
     const reserved=new Set([...members.map(m=>m.c),...helper].filter(Boolean).flatMap(c=>c.skills.map(a=>a.name)));
@@ -473,15 +534,22 @@
     if(main)main.driver=true;
     members.sort((a,b)=>MAIN6.indexOf(a.w)-MAIN6.indexOf(b.w));
     const chain=ctx.route.map(step=>({step,users:members.filter(m=>m.steps.includes(step)).map(m=>m.w)}));
-    const equipment=X.accessories.assign(members,ctx.accSlots,{
+    let companion=null;
+    if(opt.heroGear && !g.solo && helper[0] && X.store.get('finished',false)){
+      const c=helper[0],w=c.hero.name,own=c.arts.filter(a=>combo.canUse(a,w,true));
+      const steps=own.map(stepOf).filter(Boolean);
+      const acceptAccessory=n=>!/大师战技|融合战技/.test(X.accessories.byName.get(n)?.best.fx||'');
+      companion=gear(ctx,{c,w,k:c.name,role:c.role,own,steps,companion:true,acceptAccessory});
+    }
+    const equipment=X.accessories.assign(companion?members.concat(companion):members,ctx.accSlots,{
       solo:g.solo,burst,mass:ctx.mass,danger:ctx.danger,high:ctx.danger,chainOff:g.id===19,
       lift:!burst&&chain[2].users.length>0,topple:chain[1].users.length>0
     });
     const required=soul?words('鹰飞弹 水生导弹 英麦曼机动 相扑重压 治疗之力 战斗费洛蒙').filter(n=>!ctx.hacks.some(a=>a.n===n)):[];
-    return {members,main,equipment,hero:helper[0],heroes:helper,chain,level,required,slots:ctx.slots,accSlots:ctx.accSlots,
+    return {members,main,equipment,companion,hero:helper[0],heroes:helper,chain,level,required,slots:ctx.slots,accSlots:ctx.accSlots,
       using:ctx.useLucky,blocked,gate:gate(s,g),danger:ctx.danger,burst};
   }
   const search=()=>[{t:'攻略',n:'挑战之地',alias:'挑战战斗 计时挑战 大仙人大魔境',s:'主控与队伍配装',h:'#/challenge',ic:()=>X.avatar('诺亚',22)},
     ...X.challengeStages.map(g=>({t:'攻略',n:g.name,alias:'挑战之地 '+(g.solo?'大仙人大魔境':'计时挑战')+' '+g.tag,s:'挑战之地 · Lv '+g.cap,h:'#/challenge?id='+g.id,ic:()=>X.avatar('诺亚',22)}))];
-  X.challenge={solve,search,jobs,stepOf,accNames:Object.values(items).flatMap(words)};
+  X.challenge={solve,gate,search,jobs,stepOf,accNames:Object.values(items).flatMap(words)};
 })();

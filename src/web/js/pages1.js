@@ -46,8 +46,8 @@
       <div class="hero-banner">
         <div class="hb-art"><img src="img/chara/${enc('弥央')}.png" onerror="this.remove()"><img src="img/chara/${enc('诺亚')}.png" onerror="this.remove()"></div>
         <h1><span>异度之刃3 攻略手册</span></h1>
-        <p>本篇 · ${X.store.get('finished', false) ? '已通关' : esc(st.name)}　${esc(st.lv)}</p>
-        <div class="row"><a class="btn gold" href="#/awakening">英雄觉醒</a><a class="btn" href="#/builds">职阶规划</a><a class="btn" href="#/map">互动地图</a></div>
+        <p>${esc(X.runs.label())} · ${esc(X.progressLabel(st))}　${X.store.get('grind',{})?.lv ? '队伍 Lv '+X.field.level() : '参考 '+esc(st.lv)}</p>
+        <div class="row">${X.chapter()>=6||X.runs.id?'<a class="btn gold" href="#/endgame">通关指南 →</a>':'<a class="btn gold" href="#/awakening">英雄觉醒</a>'}<a class="btn" href="#/builds">职阶规划</a><a class="btn" href="#/map">互动地图</a></div>
       </div>
       ${X.journeyHome(st)}
       <h2 class="sec">快速入口</h2>
@@ -58,7 +58,7 @@
         ${tile('#/items', '素材图鉴', '采集点 / 掉落 / 商店', '#5be3a0', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 3 6 6 6 9a6 6 0 0 1-12 0c0-3 2-6 6-9z"/></svg>')}
         ${tile('#/collect', '收集手册', '按地区打勾记录进度', '#5cc8ff', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l2 2 4-4"/></svg>')}
         ${tile('#/map', '互动地图', '地标 / 宝箱 / 珍稀种', '#ff7a59', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/></svg>')}
-        ${tile('#/unique', '珍稀种', n.unique + ' 只，带地图位置', '#ff4d6d', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>')}
+        ${tile('#/unique', '珍稀种', n.unique + ' 场，查找地图与墓碑', '#ff4d6d', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>')}
         ${tile('#/gems', '宝石制作', '对比配方与清理需求', '#4dabff', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/></svg>')}
       </div>
       <details class="journey-extra"><summary>本章参考队伍 · ${esc(st.name)}</summary>
@@ -120,7 +120,7 @@
       const heroCls = hc && hc.cls ? hc.cls : (hero && hero.name === '迦具夜' ? '光剑士' : null);
       el.innerHTML = X.ui.hdr('阶段职阶配置', '按剧情进度推荐的队伍。每名角色都列出职阶、大师战技和大师技能，来源职阶和需要的职阶等级会自动标出（★ 待觉醒，✓ 已解锁上限）。把鼠标放在战技或技能上可以看到详细效果。', `<button class="btn gold" id="setMy">${my === st.id ? '✔ 这是我的进度' : '设为我的进度'}</button>`) +
         `<div class="timeline">${B.stages.map((s, i) => `<button data-id="${s.id}" class="${s.id === st.id ? 'on' : ''} ${i < myIdx ? 'done' : ''} ${s.ns2 ? 'ns2' : ''}"><b>${esc(s.name.replace(/（.*?）/, ''))}</b><small>${esc(s.lv)}</small></button>`).join('')}</div>
-        ${st.id === 's7' || X.store.get('finished',false) ? `<label class="finish-story"><input type="checkbox" id="finishStory" ${X.store.get('finished',false) ? 'checked' : ''}> 已通关本篇 · 显示通关后任务</label>` : ''}
+        ${st.id === 's7' || X.store.get('finished',false) ? `<label class="finish-story"><input type="checkbox" id="finishStory" ${X.store.get('finished',false) ? 'checked' : ''}> 已通关本篇 · 显示通关后任务</label> <a class="btn sm" href="#/endgame">通关指南 →</a>` : ''}
         <div class="panel stage-sum"><div><div class="row"><h2>${esc(st.name)}</h2><span class="tag num">${esc(st.lv)}</span>${st.ns2 ? '<span class="tag ns2">NS2</span>' : ''}</div><p>${esc(st.summary)}</p>
           ${st.heroesNew.length ? `<div class="row" style="margin-top:12px"><span class="mut small">本阶段新英雄</span>${st.heroesNew.map(h => X.chip.chara(h, 24)).join('')}</div>` : ''}</div></div>
         <h2 class="sec">主角 6 人<small>点击职阶名查看职阶详情</small></h2>
@@ -140,8 +140,7 @@
       el.querySelector('.timeline').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = '#/builds/' + b.dataset.id; };
       const finish = el.querySelector('#finishStory');
       if (finish) finish.onchange = () => {
-        X.store.set('finished', finish.checked);
-        if (finish.checked) X.setStage('s7');
+        X.setFinished(finish.checked);
         X.render();
       };
       el.querySelector('#setMy').onclick = () => {
@@ -371,7 +370,14 @@
     const en = {};
     for (const e of X.enemies) { if (en[e.n]) { en[e.n].c++; continue; } en[e.n] = { t: '怪物', n: e.n, c: 1, e, h: '#/enemies?q=' + enc(e.n), ic: () => '' }; SIDX.push(en[e.n]); }
     for (const k in en) { const o = en[k]; o.s = (o.e.rg || []).join(' ') + ' Lv' + o.e.lv[0] + (o.c > 1 ? ` · ${o.c} 种` : ''); if (o.c === 1) o.h = X.link.enemy(o.e); }
-    for (const u of X.unique) { const o = en[u.name]; if (o) { o.t = '珍稀种'; o.s = u.region + ' Lv' + u.lv; } }
+    for (const u of X.unique) {
+      for (const e of u.members) {
+        const o=en[e.n]; if (o) { o.t='珍稀种'; o.s = (u.group || u.region) + ' Lv' + e.lv[0]; }
+      }
+      if (u.group) SIDX.push({t:'珍稀种', n:u.group, s:u.region+' Lv'+u.lv, h:'#/unique?q='+enc(u.group), ic:()=>''});
+    }
+    for (const a of X.soulhack) SIDX.push({t:'灵魂骇入',n:a.n,s:a.en||'初始',h:'#/soul?q='+enc(a.n),ic:()=>a.t==='s'?X.ico.skill(a.ic,22):X.ico.art({icon:a.ic,type:a.kind},22)});
+    if (X.endgame) SIDX.push(...X.endgame.search());
     for (const [i,g] of X.gems.entries()) SIDX.push({ t:'宝石', n:g.name, s:X.classrec.gemfx[g.name], h:'#/gems?g='+enc(g.name), tip:'gem:'+g.name, ic:()=>X.ico.gem(i,22) });
     SIDX.push(...X.accessories.search());
     if (X.challenge) SIDX.push(...X.challenge.search());
@@ -387,7 +393,7 @@
     q = q.trim().toLowerCase(); if (!q) return [];
     const out = [];
     for (const o of SIDX) {
-      const n = o.n.toLowerCase(); const i = n.includes(q) ? n.indexOf(q) : o.alias?.includes(q) ? 1 : -1;
+      const n = o.n.toLowerCase(); const i = n.includes(q) ? n.indexOf(q) : (o.alias && String(o.alias).toLowerCase().includes(q)) ? 1 : -1;
       if (i < 0) continue;
       out.push({ o, sc: (i === 0 ? 0 : 10) + (n.length - q.length) * 0.1 + ({ '职阶': 0, '觉醒': 0.7, '角色': 0.5, '战技': 1, '技能': 1, '珍稀种': 1.5, '素材': 2, '怪物': 2.5, '任务': 2.8, '地点': 3 }[o.t] ?? 3) });
     }
@@ -401,7 +407,7 @@
       const res = X.search(kw);
       const grp = {};
       res.forEach(r => (grp[r.t] = grp[r.t] || []).push(r));
-      const order = ['攻略', '职阶', '角色', '觉醒', '战技', '技能', '宝石', '任务', '珍稀种', '素材', '怪物', '地点'];
+      const order = ['攻略', '职阶', '角色', '觉醒', '战技', '技能', '灵魂骇入', '宝石', '饰品', '收集', '任务', '珍稀种', '素材', '怪物', '地点'];
       el.innerHTML = X.ui.hdr(`搜索「${esc(kw)}」`, `共 ${res.length} 条结果`) +
         (res.length ? order.filter(t => grp[t]).map(t => `<div class="sr-grp"><h3>${t}（${grp[t].length}）</h3><div class="chips">${grp[t].slice(0, 120).map(r => `<a class="chip" href="${r.h}" ${r.tip ? `data-tip="${esc(r.tip)}"` : ''} style="padding:3px 12px 3px 4px">${r.ic()}<span>${esc(r.n)}</span><small class="mut">${esc(r.s || '')}</small></a>`).join('')}</div></div>`).join('') : X.ui.empty('没有找到相关内容'));
     }

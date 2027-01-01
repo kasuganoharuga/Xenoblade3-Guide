@@ -10,8 +10,8 @@
   const shade=id=>'var(--'+X.ROLE[id].key+')';
   const artIcon=(a,size)=>ico.art({icon:a.ic,type:a.kind},size);
   const icon=(a,size)=>a.t==='s'?ico.skill(a.ic,size):artIcon(a,size);
-  const snippet=a=>(a.t==='a'?a.fx||a.kind:a.e0||a.e1||'').split('\n\n')[0].replace(/\n/g,'').replace(/\s*\[[^\]]*\]/g,'');
-  const tag=(r,a)=>!r.known(a)?'<em class="sh-miss">待骇入</em>':!r.target.has(a)?'<em>替补</em>':'';
+  const snippet=(r,a)=>(a.t==='a'?a.fx||a.kind:(r.raised(a)&&a.e1)||a.e0||a.e1||'').split('\n\n')[0].replace(/\n/g,'').replace(/\s*\[[^\]]*\]/g,'');
+  const tag=(r,a)=>!r.known(a)?'<em class="sh-miss">待骇入</em>':(!r.target.has(a)?'<em>替补</em>':'')+(r.raised(a)?'<em class="sh-made">已强化</em>':'');
   const option=(key,v,label,active)=>`<button data-set="${key}" data-choice="${esc(v)}" aria-pressed="${active===v}">${label}</button>`;
   const toggle=(key,active,choices)=>`<div class="sh-seg">${choices.map(([v,label])=>option(key,v,label,active)).join('')}</div>`;
   function chooser(r){
@@ -26,8 +26,8 @@
   }
   function art(r,a,locked){
     if(!a)return `<div class="sh-blank">${locked?'等级不足 · 未开放':'暂无合适战技'}</div>`;
-    return `<a class="sh-art" href="${hack(a)}" data-hack="${a.k}" title="${esc(a.n+' · '+snippet(a)+' · '+a.en)}">
-      ${artIcon(a,33)}<span><b>${esc(a.n)}${tag(r,a)}</b><small>${esc(snippet(a))}</small></span></a>`;
+    return `<a class="sh-art" href="${hack(a)}" data-hack="${a.k}" title="${esc(a.n+' · '+snippet(r,a)+' · '+a.en)}">
+      ${artIcon(a,33)}<span><b>${esc(a.n)}${tag(r,a)}</b><small>${esc(snippet(r,a))}</small></span></a>`;
   }
   function palette(r){
     const {kit,talent}=r;
@@ -48,7 +48,7 @@
   function skills(r){
     return `<section class="sh-card sh-passives"><h3>灵魂技能<small>${r.kit.skills.length} / ${r.slots} 格</small></h3>
       ${r.kit.skills.map(a=>`<a class="sh-row" data-hack="${a.k}" href="${hack(a)}" title="查看效果、强化条件与来源">
-          ${icon(a,30)}<span><b>${esc(a.n)}${tag(r,a)}</b><small>${esc(snippet(a))}</small></span></a>`).join('')}
+          ${icon(a,30)}<span><b>${esc(a.n)}${tag(r,a)}</b><small>${esc(snippet(r,a))}</small></span></a>`).join('')}
       ${r.slots>r.kit.skills.length?`<a class="sh-empty" href="#/soul?t=s&st=todo">${r.slots-r.kit.skills.length} 格待补 · 查看未习得技能 ↗</a>`:''}
       <p class="sh-note">在技能设置中先选「${r.profile.name}」。上方只用灵魂骇入技能，点名称查强化条件。</p></section>`;
   }
@@ -66,6 +66,7 @@
         <small>${esc(g.note)}</small></span></a>`).join('')}</section>`;
   }
   function missing(r){
+    const active=[...r.kit.arts,...r.kit.skills].filter(Boolean),trainedNow=active.filter(r.known),raised=trainedNow.filter(r.raised);
     const order=r.gaps.filter(a=>a.lv<=r.cap).sort((a,b)=>Math.abs(a.lv-r.level)-Math.abs(b.lv-r.level));
     const later=r.gaps.filter(a=>a.lv>r.cap);
     const trained=r.ranks.filter(t=>t.r>=10).map(t=>t.w);
@@ -75,6 +76,7 @@
       <a class="sh-enemy" href="${X.link.enemy(a.enemy||a.e)}"><i>Lv ${a.lv}</i>${esc(a.en)} ↗</a>
       <small>${esc(a.rg||'地区未标注')}</small></div>`;
     return `<section class="sh-card sh-goals">
+      <a class="sh-raise" href="#/soul?kit=${active.map(a=>a.k).join(',')}&st=all"><span>这套配装的强化条件 ↗</span><small>已习得 ${trainedNow.length} / ${active.length}　已强化 ${raised.length} / ${active.length}</small></a>
       <h3>成型还缺哪些骇入<small>已习得 ${r.target.size-r.gaps.length} / ${r.target.size}</small></h3>
       ${!r.gaps.length?'<p class="sh-good">这套配置的战技和技能都已习得。可到清单核对强化条件。</p>':
         `<p class="sh-note">${hunt}<br>${order.length?'等级范围内按接近程度排列。':'其余目标都超过当前等级范围。'}珍稀种强度不只看等级。点招式查来源和地图，点怪物查详情。</p>
@@ -86,7 +88,8 @@
     const saved=store.get('soulKit',{})||{};
     const opts={spirit:q.spirit||saved.spirit,who:q.who||saved.who,land:q.land||saved.land,chain:q.chain||saved.chain,view:q.view};
     function draw(){
-      const r=K.solve(opts),p=r.profile;
+      const r=K.solve(opts),p=r.profile,up=store.get('soulUp',{});
+      r.raised=a=>r.known(a)&&!!up[a.k];
       el.style.setProperty('--sh-tone',shade(p.role));
       el.innerHTML=`<div class="sh-head"><h1>灵魂骇客配装</h1><a href="#/soul">战技 ${r.artCount} / 65　技能 ${r.skillCount} / 79　骇入清单 ↗</a>
           ${toggle('view',r.full?'goal':'current',[['current','当前可用'],['goal','成型参考']])}</div>

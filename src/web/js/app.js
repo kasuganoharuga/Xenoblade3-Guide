@@ -2,20 +2,22 @@
 (function () {
   'use strict';
   const X = window.XB3, esc = X.esc;
+  X.progressLabel = st => X.store.get('finished',false) ? '已通关' : st.id==='s7' ? '第七章' : st.name;
   X.updateStageBadge = () => {
     if (X.fr) { document.getElementById('stageBadge').hidden = true; return; }
     const st = X.builds.stages.find(s => s.id === X.stage()) || X.builds.stages[0];
     const b = document.getElementById('stageBadge');
-    b.innerHTML = `<small>我的进度 · 点击查看配置</small><b>${X.store.get('finished', false) ? '本篇已通关' : esc(st.name)}</b>`;
+    b.innerHTML = `<small>${X.runs.id ? '周目 · '+esc(X.runs.label()) : '我的进度 · 点击查看配置'}</small><b>${X.store.get('finished',false)?'本篇已通关':esc(X.progressLabel(st))}${X.store.get('grind',{})?.lv?'　Lv '+X.field.level():''}</b>`;
+    document.getElementById('run-switch')?.remove();
+    if (X.runs.list().length>1) b.insertAdjacentHTML('afterend','<a href="#/endgame?tab=runs" id="run-switch">切换周目 ⇄</a>');
     b.href = '#/builds/' + st.id;
   };
   X.updateStageBadge();
 
   // crumb
   const crumb = document.getElementById('crumb');
-  const NAMES = { home: '首页', awakening: '英雄觉醒', tor: '托尔库的建造工作', builds: '阶段职阶配置', lucky: '幸运七', challenge: '挑战之地', accessories: '饰品收集', classes: '职阶', class: '职阶', arts: '战技与技能', chara: '角色与英雄', items: '素材图鉴', item: '素材图鉴', collect: '收集手册', list: '需求清单', map: '互动地图', field: '当前地图', enemies: '怪物', enemy: '怪物', unique: '珍稀种', soul: '灵魂骇入', soulkit: '灵魂骇客配装', quests: '支线任务', grind: '练级地区推荐', buffs: '增益与减益', gems: '宝石制作', cooking: '料理', masterwork: '饰品锻造', search: '搜索' };
+  const NAMES = { home: '首页', endgame:'通关指南', awakening: '英雄觉醒', tor: '托尔库的建造工作', builds: '阶段职阶配置', lucky: '幸运七', challenge: '挑战之地', accessories: '饰品收集', classes: '职阶', class: '职阶', arts: '战技与技能', chara: '角色与英雄', items: '素材图鉴', item: '素材图鉴', collect: '收集手册', list: '需求清单', map: '互动地图', field: '当前地图', enemies: '怪物', enemy: '怪物', unique: '珍稀种', soul: '灵魂骇入', soulkit: '灵魂骇客配装', quests: '支线任务', grind: '练级地区推荐', buffs: '增益与减益', gems: '宝石制作', cooking: '料理', masterwork: '饰品锻造', search: '搜索' };
   const PARENT = { class: '#/classes', item: '#/items', enemy: '#/enemies' };
-  window.addEventListener('hashchange', setCrumb);
   function setCrumb() {
     const r = X.parseHash();
     const base = NAMES[r.name] || '首页';
@@ -73,11 +75,30 @@
   };
   if (history.state && typeof history.state.xi === 'number') hIdx = history.state.xi;
   else history.replaceState({ xi: 0 }, '');
-  window.addEventListener('hashchange', () => {
-    const st = history.state;
-    if (st && typeof st.xi === 'number') hIdx = st.xi;           // moved back / forward
-    else { hIdx++; history.replaceState({ xi: hIdx }, ''); }   // a new page
-    syncBack();
+  const visits=new Map(), main=document.getElementById('main');
+  history.scrollRestoration='manual';
+  window.addEventListener('hashchange', e => {
+    visits.delete(hIdx);
+    visits.set(hIdx,{url:e.oldURL,top:main.scrollTop,local:X.captureVisit()});
+    if(visits.size>120)visits.delete(visits.keys().next().value);
+    const st=history.state;
+    let restore;
+    if(st && typeof st.xi==='number'){
+      hIdx=st.xi;
+      const saved=visits.get(hIdx);
+      if(saved?.url===e.newURL)restore=saved;
+    }else{
+      hIdx++;
+      history.replaceState({xi:hIdx},'');
+      for(const i of visits.keys())if(i>=hIdx)visits.delete(i);
+    }
+    X.render(restore?.local);
+    setCrumb();syncBack();
+    if(restore){
+      main.scrollTop=restore.top;
+      const frame=requestAnimationFrame(()=>{main.scrollTop=restore.top;});
+      X.onLeave(()=>cancelAnimationFrame(frame));
+    }
   });
   const goBack = () => { if (hIdx > 0) history.back(); else if (X.parseHash().name !== 'home') location.hash = '#/'; };
   backBtn.onclick = goBack;
@@ -92,18 +113,25 @@
   // Keep a second open guide window from committing stale planner data.
   window.addEventListener('storage', e => {
     if (e.key === 'xb3:showBonus' && !X.fr) return location.reload();
-    const stateKey = X.fr ? 'xb3:fr:' : 'xb3:';
-    const inventory = (e.key === stateKey+'list' || e.key === stateKey+'grind' || e.key === stateKey+'danger' || (!X.fr && e.key==='xb3:gemBook')) &&
-      ['gems','list','home','tor','quests','item','items','field','grind','accessories','class'].includes(X.parseHash().name);
-    const combo = !X.fr && ['xb3:grind','xb3:soul'].includes(e.key) && ['builds','grind'].includes(X.parseHash().name);
-    const lucky = !X.fr && X.parseHash().name === 'lucky' && ['xb3:lucky','xb3:grind','xb3:soul','xb3:gemBook','xb3:danger'].includes(e.key);
-    const challenge = !X.fr && X.parseHash().name === 'challenge' && ['xb3:challenge','xb3:grind','xb3:soul','xb3:gemBook','xb3:uq'].includes(e.key);
-    const soulkit = !X.fr && X.parseHash().name==='soulkit' && ['xb3:grind','xb3:danger','xb3:soul','xb3:gemBook','xb3:accessories','xb3:soulKit'].includes(e.key);
-    const gear = e.key === stateKey+'accessories' && ['lucky','challenge','class','accessories'].includes(X.parseHash().name);
-    if(e.key === stateKey+'accessories')X.accessories?.badge?.();
-    if (!soulkit && !gear && !challenge && !lucky && !inventory && !combo && (X.fr || !['xb3:plan', 'xb3:tor', 'xb3:qdone', 'xb3:stage', 'xb3:finished'].includes(e.key))) return;
+    const page=X.parseHash().name;
+    const touches=(...keys)=>keys.some(k=>e.key===X.runs.key(k));
+    const profile=!X.fr && /^xb3:run:[a-f0-9]{24}:meta$/.test(e.key);
+    if (touches('accessories')) X.accessories?.badge?.();
+    if (touches('grind') || profile) X.updateStageBadge();
+    const redraw = (profile && page==='endgame') ||
+      (!X.fr && touches('plan','tor','qdone','stage','finished')) ||
+      (touches('list','grind','danger','gemBook','accessories') &&
+        ['gems','list','home','tor','quests','item','items','field','grind','accessories','class','challenge','lucky','soulkit','endgame'].includes(page)) ||
+      (touches('uq','soul','soulUp') && ['home','unique','enemy','soul','soulkit','builds','grind','lucky','challenge','endgame'].includes(page)) ||
+      (touches('challenge','forge','trophies','endgame','huntPlan','atlas','fr:finished') &&
+        ['home','endgame','challenge','enemy','unique'].includes(page)) ||
+      (touches('atlas','forge') && page==='map') ||
+      (touches('sideNotes') && ['home','endgame','quests'].includes(page)) ||
+      (touches('lucky') && page==='lucky') || (touches('soulKit')&&page==='soulkit') ||
+      (touches('grind')&&page==='builds') || (touches('ck')&&['collect','home','endgame'].includes(page));
+    if(!redraw)return;
     const pos = document.getElementById('main').scrollTop;
-    X.updateStageBadge(); X.render(); setCrumb();
+    X.updateStageBadge(); X.render(X.captureVisit()); setCrumb();
     document.getElementById('main').scrollTop = pos;
   });
   requestAnimationFrame(() => document.getElementById('boot').classList.add('off'));

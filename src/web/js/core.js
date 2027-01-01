@@ -12,7 +12,7 @@
   /* ---------------- storage ---------------- */
   // Checklist and rare monster keys are already unique. Shopping lists can share
   // item names, so keep separate quantities and preserve older DLC-only entries.
-  const storageKey = k => 'xb3:' + (X.fr && ['list', 'map', 'layers', 'dropSort', 'grind', 'danger', 'fieldMap', 'accessories'].includes(k) ? 'fr:' : '') + k;
+  const storageKey = X.runs.key;
   const store = {
     get(k, d) {
       try {
@@ -25,8 +25,28 @@
       } catch (_) { return d; }
     },
     set(k, v) {
-      try { localStorage.setItem(storageKey(k), JSON.stringify(v)); return true; }
+      try { localStorage.setItem(storageKey(k), JSON.stringify(v)); }
       catch (_) { alert('未能保存进度，请检查本机存储空间。'); return false; }
+      if(k==='grind')X.updateStageBadge?.();
+      return true;
+    }
+  };
+  // Snapshot exact old strings. Do not leave half a paired edit on quota errors.
+  store.commit = values => {
+    const saved = [];
+    try {
+      for (const [k,v] of Object.entries(values)) {
+        const key = storageKey(k), old = localStorage.getItem(key);
+        localStorage.setItem(key,JSON.stringify(v));
+        saved.push([key,old]);
+      }
+      return true;
+    } catch (_) {
+      for (const [key,v] of saved.reverse()) {
+        if (v == null) localStorage.removeItem(key); else localStorage.setItem(key,v);
+      }
+      alert('未能保存进度，请检查本机存储空间。');
+      return false;
     }
   };
   X.store = store;
@@ -75,7 +95,29 @@
   I.map = {}; for (const m of X.maps) I.map[m.id] = m;
   I.chara = {}; for (const c of X.chara) I.chara[c.name] = c;
   I.heroq = {}; for (const h of X.heroq) I.heroq[h.hero] = h;
-  I.unique = {}; for (const u of X.unique) I.unique[u.href] = u;
+  // The original grouped rows concatenate names and levels (e.g. "6564").
+  // Resolve every named participant before field safety and drops are indexed.
+  I.unique = {};
+  for (const u of X.unique) {
+    const first = I.enemyHref[u.href];
+    u.members = first ? [first] : [];
+    if (u.group && first) {
+      let rest = u.name.slice(first.n.length);
+      while (rest) {
+        const other = X.enemies.filter(e => rest.startsWith(e.n) && e.n.length).sort((a,b)=>b.n.length-a.n.length)[0];
+        if (!other) break;
+        u.members.push(other);
+        rest = rest.slice(other.n.length);
+      }
+      u.name = u.members.map(e=>e.n).join('、');
+    }
+    const levels = u.members.map(e=>e.lv[0]);
+    u.min = levels.length ? Math.min(...levels) : +u.lv;
+    u.max = levels.length ? Math.max(...levels) : +u.lv;
+    u.lv = u.min === u.max ? String(u.min) : u.min + '–' + u.max;
+    for (const member of u.members) I.unique[member.h] = u;
+    I.unique[u.href] = u;
+  }
   I.acc = {}; for (const [n, e] of (X.acc || [])) I.acc[n] = e;
 
   /* Drop data comes from two pages on the source site that are each incomplete:
@@ -295,22 +337,32 @@
     const h = location.hash.replace(/^#\/?/, '');
     const qi = h.indexOf('?');
     const path = qi < 0 ? h : h.slice(0, qi), qs = qi < 0 ? '' : h.slice(qi + 1);
-    const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
-    const q = {}; qs.split('&').filter(Boolean).forEach(p => { const [a, b] = p.split('='); q[decodeURIComponent(a)] = decodeURIComponent(b || ''); });
+    const decode=s=>{try{return decodeURIComponent(s);}catch(_){return s;}};
+    const parts = path.split('/').filter(Boolean).map(decode);
+    const q = Object.create(null);
+    qs.split('&').filter(Boolean).forEach(p => {
+      const at=p.indexOf('=');
+      q[decode(at<0?p:p.slice(0,at))]=at<0?'':decode(p.slice(at+1));
+    });
     return { name: parts[0] || 'home', args: parts.slice(1), q };
   };
-  X.render = function () {
+  // Page-local filters live only in this window's navigation history.
+  let readVisit;
+  X.rememberVisit = fn => { readVisit=fn; };
+  X.captureVisit = () => readVisit?.();
+  X.render = function (visit) {
+    readVisit=null;
     cleanup.splice(0).forEach(fn => { try { fn(); } catch (e) { } });
     tip.classList.remove('on'); tipEl = null;
     const r = X.parseHash();
-    const p = X.pages[r.name] || X.pages.home;
+    const p = Object.hasOwn(X.pages,r.name) ? X.pages[r.name] : X.pages.home;
     // Each page owns its listeners. Reusing the element kept stale planner and
     // grinding handlers alive across navigation, sometimes overwriting a later edit.
     const previous = $('#view');
     const view = previous.cloneNode(false);
     previous.replaceWith(view);
     view.className = 'view pg-' + r.name;
-    try { view.innerHTML = ''; p.render(view, r.args, r.q); }
+    try { view.innerHTML = ''; p.render(view, r.args, r.q, visit); }
     catch (err) { console.error(err); view.innerHTML = `<div class="panel err">页面出错：${esc(err.message)}</div>`; }
     $$('#nav a').forEach(a => a.classList.toggle('on', (a.dataset.match || '').split(',').includes(r.name)));
     document.title = (p.title ? (typeof p.title === 'function' ? p.title(r.args) : p.title) + ' · ' : '') + '异度之刃3 攻略手册';
@@ -319,7 +371,6 @@
     X.tor?.badge();
     X.accessories?.badge?.();
   };
-  window.addEventListener('hashchange', X.render);
 
   /* ---------------- shared UI helpers ---------------- */
   X.ui = {};
@@ -345,5 +396,10 @@
 
   /* stage (progress) */
   X.stage = () => store.get('stage', 's1');
-  X.setStage = id => { store.set('stage', id); X.updateStageBadge && X.updateStageBadge(); };
+  X.setStage = id => { store.set('stage', id); X.updateStageBadge?.(); };
+  X.setFinished = on => {
+    const ok = store.commit(on ? {stage:'s7',finished:true} : {finished:false});
+    X.updateStageBadge?.();
+    return ok;
+  };
 })();

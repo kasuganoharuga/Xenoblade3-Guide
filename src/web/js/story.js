@@ -10,6 +10,19 @@
   const frZone = '森托姆尼亚地区';
   X.maps = X.maps.filter(m => match(frMap(m.id)));
   X.locations = X.locations.filter(l => match(l.region === frZone || l.pts.some(p => frMap(p.m))));
+  if (!fr) {
+    // The archive lacks a background for Lambda. Use the recorded X/Z
+    // coordinates on a labelled grid, keeping the cave and overworld apart.
+    const lambda={id:'ma07a_02',region:'潘特拉斯地区',name:'拉姆达殖民地 · 坐标示意',w:1024,h:768,ox:-76,oy:506,tx:0,ty:0,s:.4,schematic:true};
+    X.maps.splice(X.maps.findIndex(m=>m.id==='ma07a_03'),0,lambda);
+    const seen=new Set();
+    for(const p of X.endData.extra){
+      const id=[p.m,p.x,p.z,p.type].join('_');
+      if(seen.has(id))continue;
+      X.mapcol.push(p);seen.add(id);
+    }
+  }
+  else delete X.endData;
   X.mapcol = X.mapcol.filter(l => match(frMap(l.m)));
   X.unique = X.unique.filter(u => match(u.region === frZone));
   // These twelve entries have no region or map. Their IDs belong to the expansion in this offline dataset.

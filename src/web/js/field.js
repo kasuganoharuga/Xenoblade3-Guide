@@ -149,7 +149,7 @@
     }
     return {pending,maps};
   }
-  X.field={level,context,controls,bind,drops,best,brief,lvText,index,inBounds};
+  X.field={level,setLevel,context,controls,bind,drops,best,brief,lvText,index,inBounds};
 
   X.page('field',{
     title:'当前地图',
